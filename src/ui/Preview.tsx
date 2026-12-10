@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { frameAt } from '../motion/timeline';
 import { LAYOUTS } from '../render/layouts';
 import { blockLines, renderFrame } from '../render/renderFrame';
-import type { Design, Format, MotionSettings } from '../state';
+import { activeMusic, type Design, type Format, type MotionSettings } from '../state';
 
 interface Props {
   format: Format;
@@ -28,11 +28,11 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
     if (!ctx || (animated && playing)) return;
     if (animated) {
       const lengths = blockLines(design).map((l) => l.join('\n').length);
-      renderFrame(ctx, format, design, frameAt(time, motion.duration, lengths));
+      renderFrame(ctx, format, design, frameAt(time, motion.duration, lengths, activeMusic(motion)));
     } else {
       renderFrame(ctx, format, design, undefined, true);
     }
-  }, [format, design, motion.duration, animated, playing, time]);
+  }, [format, design, motion, animated, playing, time]);
 
   // Playback loop (with optional audio preview)
   useEffect(() => {
@@ -41,6 +41,7 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
     if (!ctx) return;
     const lengths = blockLines(design).map((l) => l.join('\n').length);
     const D = motion.duration;
+    const music = activeMusic(motion);
     const t0 = performance.now() - timeRef.current * 1000;
     let audioCtx: AudioContext | null = null;
     let src: AudioBufferSourceNode | null = null;
@@ -66,7 +67,7 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
     let lastReport = 0;
     const tick = (now: number) => {
       const t = ((now - t0) / 1000) % D;
-      renderFrame(ctx, format, design, frameAt(t, D, lengths));
+      renderFrame(ctx, format, design, frameAt(t, D, lengths, music));
       if (now - lastReport > 100) { onTime(t); lastReport = now; }
       raf = requestAnimationFrame(tick);
     };
@@ -79,7 +80,7 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
         audioCtx.close();
       }
     };
-  }, [animated, playing, format, design, motion.duration, motion.withSound, motion.audio, motion.audioOffset]);
+  }, [animated, playing, format, design, motion]);
 
   return (
     <div className="preview-frame" style={{ aspectRatio: `${L.w} / ${L.h}` }}>

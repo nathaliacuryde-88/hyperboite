@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MONOGRAM_PATH, MONOGRAM_VIEWBOX } from './brand/wordmark';
-import { decodeAudio } from './export/audio';
+import { decodeAudio, prepareAudio } from './export/audio';
+import { analyseBeats } from './export/beats';
+import { isSynced } from './motion/timeline';
 import { download, fileName } from './export/download';
 import { checkMp4Support, renderMp4, type Mp4Support } from './export/mp4';
 import { exportPng } from './export/png';
@@ -44,6 +46,26 @@ export default function App() {
 
   useEffect(() => { checkMp4Support().then(setSupport); }, []);
 
+  // Analyse the beats of the part of the track that goes into the video.
+  const [analysing, setAnalysing] = useState(false);
+  useEffect(() => {
+    const { audio, audioOffset, duration } = motion;
+    if (!audio) return;
+    let cancelled = false;
+    setAnalysing(true);
+    const id = setTimeout(async () => {
+      try {
+        const map = await analyseBeats(await prepareAudio(audio, audioOffset, duration));
+        if (!cancelled) setMotion((m) => ({ ...m, beatMap: map }));
+      } catch {
+        if (!cancelled) setMotion((m) => ({ ...m, beatMap: null }));
+      } finally {
+        if (!cancelled) setAnalysing(false);
+      }
+    }, 250);
+    return () => { cancelled = true; clearTimeout(id); };
+  }, [motion.audio, motion.audioOffset, motion.duration]);
+
   const set = useCallback(<K extends keyof Design>(key: K, value: Design[K]) => setDesign((d) => ({ ...d, [key]: value })), []);
   const setSymbol = useCallback((symbol: Design['symbol']) => setDesign((d) => ({ ...d, symbol })), []);
   const spec = design.symbol;
@@ -68,7 +90,7 @@ export default function App() {
   const loadAudio = async (file: File) => {
     try {
       const buf = await decodeAudio(file);
-      setMotion((m) => ({ ...m, audio: buf, audioName: file.name, audioOffset: 0, withSound: true }));
+      setMotion((m) => ({ ...m, audio: buf, audioName: file.name, audioOffset: 0, withSound: true, beatMap: null }));
     } catch {
       setMessage('Could not read that audio file. Try MP3, WAV or M4A.');
     }
@@ -215,6 +237,13 @@ export default function App() {
                   {motion.audio && (
                     <>
                       <span className="muted small">{motion.audioName} · {motion.audio.duration.toFixed(1)}s</span>
+                      <span className={`beat-status small${motion.withSound && motion.beatMap && isSynced(motion.duration, motion.beatMap) ? ' on' : ''}`}>
+                        {!motion.withSound ? 'Sound off — fixed rhythm'
+                          : analysing || !motion.beatMap ? 'Finding the beat…'
+                          : isSynced(motion.duration, motion.beatMap)
+                            ? `● Synced to the beat · ${motion.beatMap.times.length} beats${motion.beatMap.bpm ? ` · ~${motion.beatMap.bpm} BPM` : ''}`
+                            : 'No clear beat in this part — using the fixed rhythm'}
+                      </span>
                       <Slider label="Start at (s)" min={0} max={Math.max(0, motion.audio.duration - motion.duration)} step={0.1}
                         value={motion.audioOffset} onChange={(v) => setMotion((m) => ({ ...m, audioOffset: v }))} />
                     </>

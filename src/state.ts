@@ -1,4 +1,5 @@
 import { BG_GREY } from './brand/colors';
+import type { BeatMap } from './export/beats';
 import { cloneSeed, STARTERS, type SymbolSpec } from './symbol/shapes';
 
 export type Format = 'post' | 'carousel' | 'story' | 'reel';
@@ -37,7 +38,12 @@ export interface MotionSettings {
   audio: AudioBuffer | null;
   audioName: string;
   audioOffset: number;
+  /** Beats of the trimmed audio (null until analysed, or without audio). */
+  beatMap: BeatMap | null;
 }
+
+/** The beat map the animation should follow right now, if any. */
+export const activeMusic = (m: MotionSettings) => (m.withSound && m.audio ? m.beatMap : null);
 
 export const DEFAULT_DESIGN: Design = {
   artist: 'Johannex\nPol Not Paul',
@@ -59,4 +65,5 @@ export const DEFAULT_MOTION: MotionSettings = {
   audio: null,
   audioName: '',
   audioOffset: 0,
+  beatMap: null,
 };

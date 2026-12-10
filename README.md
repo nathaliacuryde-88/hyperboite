@@ -26,6 +26,11 @@ It replaces the earlier Figma Make "shape generator" (kept as `Create shape gene
 - **Colour:** yellow `#E8FF3C` only.
 - **Carousel photo:** upload, B&W toggle, zoom and pan.
 - **Reel:** length, plus an audio track (MP3 / WAV / M4A) with a start point. Sound fades out at the end so the loop is clean.
+- **Beat sync:** with sound on, the tool finds the beat in the chosen part of the track and moves the symbol to it.
+  - Pieces pulse on every beat, harder on strong hits and in loud parts.
+  - Pieces flip every 4th beat, or every 2nd in loud parts.
+  - The panel shows the beat count and tempo.
+  - With sound off, or with no clear beat, the reel keeps its fixed rhythm.
 
 ## Run it
 

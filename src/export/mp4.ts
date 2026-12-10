@@ -4,7 +4,7 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { frameAt } from '../motion/timeline';
 import { blockLines, renderFrame } from '../render/renderFrame';
 import { LAYOUTS } from '../render/layouts';
-import type { Design, Format, MotionSettings } from '../state';
+import { activeMusic, type Design, type Format, type MotionSettings } from '../state';
 import { prepareAudio } from './audio';
 
 const AVC_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640032', 'avc1.42e032'];
@@ -82,13 +82,14 @@ export async function renderMp4(
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const lengths = blockLines(design).map((l) => l.join('\n').length);
   const total = Math.round(duration * fps);
+  const music = activeMusic(motion);
   const frameUs = 1e6 / fps;
 
   for (let i = 0; i < total; i++) {
     if (signal?.aborted) { video.close(); throw new DOMException('Cancelled', 'AbortError'); }
     if (encodeError) throw encodeError;
     const t = i / fps;
-    renderFrame(ctx, format, design, frameAt(t, duration, lengths));
+    renderFrame(ctx, format, design, frameAt(t, duration, lengths, music));
     const frame = new VideoFrame(canvas, { timestamp: Math.round(i * frameUs), duration: Math.round(frameUs) });
     video.encode(frame, { keyFrame: i % (fps * 2) === 0 });
     frame.close();
