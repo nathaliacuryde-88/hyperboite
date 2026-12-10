@@ -14,6 +14,6 @@ export async function renderPng(format: Format, design: Design): Promise<Blob> {
   );
 }
 
-export async function exportPng(format: Format, design: Design, name: string = format) {
-  download(await renderPng(format, design), fileName(name, 'png'));
+export async function exportPng(format: Format, design: Design, name: string = format): Promise<boolean> {
+  return download(await renderPng(format, design), fileName(name, 'png'));
 }

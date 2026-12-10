@@ -91,8 +91,8 @@ export default function App() {
       if (fmt.kind === 'png') {
         setBusy('Exporting PNG…');
         if (format === 'carousel') {
-          await exportPng('post', design, 'carousel-1');
-          await exportPng('carousel', design, 'carousel-2');
+          // One save at a time: each one may ask the viewer to confirm.
+          if (await exportPng('post', design, 'carousel-1')) await exportPng('carousel', design, 'carousel-2');
         } else {
           await exportPng(format, design);
         }
@@ -102,7 +102,7 @@ export default function App() {
         setProgress(0);
         abortRef.current = new AbortController();
         const blob = await renderMp4(format, design, motion, setProgress, abortRef.current.signal);
-        download(blob, fileName(motion.withSound && motion.audio ? 'reel-sound' : 'reel', 'mp4'));
+        await download(blob, fileName(motion.withSound && motion.audio ? 'reel-sound' : 'reel', 'mp4'));
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setMessage((e as Error).message || String(e));

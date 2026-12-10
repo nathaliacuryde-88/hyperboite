@@ -41,6 +41,8 @@ npm run build
 
 The output goes to `dist/`.
 
+The team version is published as a Claude artifact. Inside Claude, files are saved through the page's `downloads` capability (each save asks the viewer to confirm). Outside Claude, a normal browser download is used.
+
 ## Notes
 
 - **MP4 export** uses the browser's own video encoder (WebCodecs). It works in current Chrome, Edge and Safari.
