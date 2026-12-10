@@ -1,0 +1,54 @@
+# HYPER BOÎTE — Post & Reel Generator (Concept 01)
+
+A browser tool for making on-brand HYPER BOÎTE event posts in the Concept 01 system:
+a grey canvas, the HYPER BOÎTE wordmark band at the top and bottom, three info blocks
+(line-up, date, venue) and a mirrored geometric symbol built from circles, squares or triangles.
+
+It replaces the earlier Figma Make "shape generator" (kept as `Create shape generator.zip` for reference).
+
+## Formats
+
+| Tab | Size | Output |
+|---|---|---|
+| Post 4:5 | 1080 × 1350 | PNG (feed post, matches `Hyper_2nd_1` in Figma) |
+| Carousel 2 | 1080 × 1350 | 2 PNGs: slide 1 + slide 2 (photo). The symbol continues across both slides |
+| Story | 1080 × 1920 | PNG |
+| Reel / Story ▶ | 1080 × 1920 | Animated **MP4** (H.264, 30 fps, 6 / 10 / 15 s), with or without sound |
+
+## What you can edit
+
+- **Content:** line-up, date/time and venue (multi-line), plus the accent colour (yellow by default, or any of the brand variations or a custom colour).
+- **Symbol:**
+  - presets taken from the deck, or randomize
+  - shape, grid size, rings and gap
+  - per-cell editing: click a cell to select it (its mirrors follow), then change its shape (full / half / quarter), rotation, size or visibility; double-click a cell to switch it on or off
+  - symbol size and vertical position
+- **Carousel photo:** upload, B&W toggle, zoom and pan.
+- **Reel:** length, plus an audio track (MP3 / WAV / M4A) with a start point. Sound fades out at the end so the loop is clean.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+To build a static version for any web host (Netlify, Vercel, GitHub Pages…):
+
+```bash
+npm run build
+```
+
+The output goes to `dist/`.
+
+## Notes
+
+- **MP4 export** uses the browser's own video encoder (WebCodecs). It works in current Chrome, Edge and Safari.
+  - On Chrome for Mac or Windows, and on Safari, sound is AAC, the safest choice for Instagram.
+  - Some Linux builds of Chromium have no AAC encoder. There the tool falls back to Opus sound and shows a warning.
+- **Fonts and wordmark:**
+  - Text uses **Fragment Mono** (SIL Open Font License), served from `public/fonts`.
+  - The wordmark and monogram are outlined vectors exported from the Hyper Figma file, so no licensed font is needed.
+- **Code layout:** the preview, the PNG export and every video frame use the same renderer (`src/render/renderFrame.ts`), so what you see is what you export.
+  - Layout measurements: `src/render/layouts.ts`
+  - Animation timeline: `src/motion/timeline.ts`

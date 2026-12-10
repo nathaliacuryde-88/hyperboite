@@ -1,0 +1,132 @@
+import { INK } from '../brand/colors';
+import { LOCKUP_PATH, LOCKUP_PITCH, LOCKUP_WIDTH } from '../brand/wordmark';
+import { STATIC, type FrameAnim } from '../motion/timeline';
+import type { Design, Format } from '../state';
+import { piecePath, symbolPieces, SYMBOL_SIZE } from '../symbol/shapes';
+import { LAYOUTS, type Layout } from './layouts';
+
+export const FONT_FAMILY = '"Fragment Mono", ui-monospace, monospace';
+
+let lockupPath: Path2D | null = null;
+const lockup = () => (lockupPath ??= new Path2D(LOCKUP_PATH));
+
+function drawBand(ctx: CanvasRenderingContext2D, L: Layout, y: number, shift: number) {
+  const { startX, scale } = L.band;
+  const pitch = LOCKUP_PITCH * scale;
+  let x0 = startX;
+  if (shift !== 0) {
+    // Marquee: shift by a fraction of the pitch and tile from the left edge.
+    x0 += (((shift % 1) + 1) % 1) * pitch;
+    while (x0 > 0) x0 -= pitch;
+  }
+  ctx.fillStyle = INK;
+  const fitOnly = shift === 0 && L.band.fit;
+  for (let x = x0; x < L.w; x += pitch) {
+    if (fitOnly && x + LOCKUP_WIDTH * scale > L.w) break;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fill(lockup(), 'evenodd');
+    ctx.restore();
+  }
+}
+
+function drawPhoto(ctx: CanvasRenderingContext2D, L: Layout, d: Design, preview: boolean) {
+  const P = L.photo!;
+  ctx.save();
+  ctx.beginPath();
+  // Rounded rectangle; the right side bleeds off the canvas.
+  ctx.roundRect(P.x, P.y, P.w, P.h, P.r);
+  ctx.clip();
+  if (d.photo) {
+    const img = d.photo.source;
+    const cover = Math.max(P.w / img.width, P.h / img.height) * d.photoZoom;
+    const w = img.width * cover;
+    const h = img.height * cover;
+    const x = P.x + (P.w - w) / 2 + (d.photoX * (w - P.w)) / 2;
+    const y = P.y + (P.h - h) / 2 + (d.photoY * (h - P.h)) / 2;
+    ctx.drawImage(img, x, y, w, h);
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(P.x, P.y, P.w, P.h);
+    if (preview) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.font = `30px ${FONT_FAMILY}`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillText('+ Upload photo', (P.x + L.w) / 2 + 60, P.y + P.h / 2);
+      ctx.textAlign = 'start';
+    }
+  }
+  ctx.restore();
+}
+
+function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: FrameAnim) {
+  const S = L.symbol;
+  const size = S.size * d.symbolScale;
+  const x = S.x + (S.size - size) / 2;
+  const y = S.y + (S.size - size) / 2 + d.symbolOffsetY;
+  const spec = d.symbol;
+  const pieces = symbolPieces(spec);
+  const parts: string[] = [];
+  for (const p of pieces) {
+    const { scale, rotation } = anim.piece(p, spec.rings);
+    const path = piecePath(spec, p, scale, rotation);
+    if (path) parts.push(path);
+  }
+  if (!parts.length) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / SYMBOL_SIZE, size / SYMBOL_SIZE);
+  ctx.fillStyle = d.accent;
+  ctx.fill(new Path2D(parts.join(' ')), 'evenodd');
+  ctx.restore();
+}
+
+export const blockLines = (d: Design) =>
+  [d.artist, d.date, d.venue].map((s) => s.replace(/\r/g, '').split('\n'));
+
+function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: FrameAnim) {
+  const T = L.text;
+  if (!T) return;
+  ctx.font = `${T.fontSize}px ${FONT_FAMILY}`;
+  ctx.textBaseline = 'alphabetic';
+  const cap = ctx.measureText('H').actualBoundingBoxAscent || T.fontSize * 0.7;
+  blockLines(d).forEach((lines, i) => {
+    const top = T.tops[i];
+    const dot = anim.dot(i);
+    if (dot > 0) {
+      ctx.fillStyle = d.accent;
+      ctx.beginPath();
+      ctx.arc(T.dotX, top + cap / 2, T.dotR * dot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    let budget = anim.chars(i);
+    ctx.fillStyle = INK;
+    lines.forEach((line, li) => {
+      if (budget <= 0) return;
+      const shown = budget >= line.length ? line : line.slice(0, Math.floor(budget));
+      budget -= line.length + 1;
+      ctx.fillText(shown, T.x, top + cap + li * T.lineHeight);
+    });
+  });
+}
+
+/**
+ * Draw one complete frame at output resolution. `anim` defaults to the static (finished) state.
+ * `preview` adds on-canvas hints (e.g. the empty photo placeholder label) that never appear in exports.
+ */
+export function renderFrame(
+  ctx: CanvasRenderingContext2D, format: Format, d: Design, anim: FrameAnim = STATIC, preview = false,
+) {
+  const L = LAYOUTS[format];
+  ctx.save();
+  ctx.fillStyle = d.background;
+  ctx.fillRect(0, 0, L.w, L.h);
+  if (L.photo) drawPhoto(ctx, L, d, preview);
+  drawSymbol(ctx, L, d, anim);
+  drawText(ctx, L, d, anim);
+  drawBand(ctx, L, L.band.topY, anim.bandTop);
+  drawBand(ctx, L, L.band.bottomY, anim.bandBottom);
+  ctx.restore();
+}
