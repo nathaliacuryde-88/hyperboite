@@ -1,54 +1,41 @@
-import { cellFlip, cellLayout, cellPath, SYMBOL_SIZE, type SymbolSpec } from './shapes';
+import { PIECES, piecePath, QUARTER, type Piece, type SymbolSpec } from './shapes';
 
 interface Props {
   spec: SymbolSpec;
-  selected: [number, number] | null;
-  onSelect: (pos: [number, number] | null) => void;
-  onToggle: (row: number, col: number) => void;
+  onCycle: (row: number, col: number) => void;
 }
 
-/** Small editor: click a cell to select it, double-click to switch it on/off. Mirrors update automatically. */
-export function GridEditor({ spec, selected, onSelect, onToggle }: Props) {
-  const { cellSize, cells } = cellLayout(spec.gridSize, spec.gap);
-  const n = spec.gridSize;
-  const isMirrorOfSelected = (r: number, c: number) =>
-    !!selected &&
-    (r === selected[0] || r === n - 1 - selected[0]) &&
-    (c === selected[1] || c === n - 1 - selected[1]);
+const CELL = 1000 / 6;
 
+/**
+ * Edits the 3×3 quarter next to the centre (the top-left one).
+ * Click a cell to cycle: empty → each piece of the shape → empty.
+ * The other three quarters are mirrored automatically.
+ */
+export function GridEditor({ spec, onCycle }: Props) {
+  const size = CELL * QUARTER;
+  const cells = [];
+  for (let r = 0; r < QUARTER; r++) {
+    for (let c = 0; c < QUARTER; c++) {
+      const id = spec.seed[r][c];
+      const p: Piece | null = id ? { row: r, col: c, qr: r, qc: c, flipX: false, flipY: false, id, dist: 0 } : null;
+      const label = id ? `piece ${PIECES[spec.shape].indexOf(id) + 1}` : 'empty';
+      cells.push(
+        <g key={`${r}-${c}`} onClick={() => onCycle(r, c)} style={{ cursor: 'pointer' }} role="button" aria-label={`Row ${r + 1}, column ${c + 1}: ${label}`}>
+          <rect x={c * CELL} y={r * CELL} width={CELL} height={CELL} className="ge-cell" />
+          {p ? <path d={piecePath(p)} className="ge-shape" /> : (
+            <path d={`M ${c * CELL + CELL / 2 - 14} ${r * CELL + CELL / 2} h 28 M ${c * CELL + CELL / 2} ${r * CELL + CELL / 2 - 14} v 28`} className="ge-plus" />
+          )}
+        </g>,
+      );
+    }
+  }
   return (
-    <svg className="grid-editor" viewBox={`-8 -8 ${SYMBOL_SIZE + 16} ${SYMBOL_SIZE + 16}`}>
-      {cells.map(({ row, col, cx, cy }) => {
-        const cell = spec.grid[row][col];
-        const { flipX, flipY } = cellFlip(row, col, n);
-        const d = cellPath(spec.shape, cell.variant, cx, cy, cellSize * 0.86, cell.rotation, flipX, flipY, cell.scale);
-        const sel = isMirrorOfSelected(row, col);
-        const primary = selected && selected[0] === row && selected[1] === col;
-        return (
-          <g
-            key={`${row}-${col}`}
-            onClick={() => onSelect(primary ? null : [row, col])}
-            onDoubleClick={() => onToggle(row, col)}
-            style={{ cursor: 'pointer' }}
-          >
-            <rect
-              x={cx - cellSize / 2}
-              y={cy - cellSize / 2}
-              width={cellSize}
-              height={cellSize}
-              className={`ge-cell${sel ? ' sel' : ''}${primary ? ' primary' : ''}`}
-            />
-            <clipPath id={`ge-clip-${row}-${col}`}>
-              <rect x={cx - cellSize / 2} y={cy - cellSize / 2} width={cellSize} height={cellSize} />
-            </clipPath>
-            <path
-              d={d}
-              clipPath={`url(#ge-clip-${row}-${col})`}
-              className={cell.active ? 'ge-shape' : 'ge-shape off'}
-            />
-          </g>
-        );
-      })}
-    </svg>
+    <div className="ge-wrap">
+      <svg className="grid-editor" viewBox={`-4 -4 ${size + 8} ${size + 8}`}>{cells}</svg>
+      <div className="ge-axis" aria-hidden>
+        <span>mirror →</span>
+      </div>
+    </div>
   );
 }

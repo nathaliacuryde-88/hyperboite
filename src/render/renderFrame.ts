@@ -1,8 +1,8 @@
-import { INK } from '../brand/colors';
+import { ACCENT, INK } from '../brand/colors';
 import { LOCKUP_PATH, LOCKUP_PITCH, LOCKUP_WIDTH } from '../brand/wordmark';
 import { STATIC, type FrameAnim } from '../motion/timeline';
 import type { Design, Format } from '../state';
-import { piecePath, symbolPieces, SYMBOL_SIZE } from '../symbol/shapes';
+import { ALT, piecePath, symbolPieces, SYMBOL_SIZE } from '../symbol/shapes';
 import { LAYOUTS, type Layout } from './layouts';
 
 export const FONT_FAMILY = '"Fragment Mono", ui-monospace, monospace';
@@ -63,23 +63,18 @@ function drawPhoto(ctx: CanvasRenderingContext2D, L: Layout, d: Design, preview:
 
 function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: FrameAnim) {
   const S = L.symbol;
-  const size = S.size * d.symbolScale;
-  const x = S.x + (S.size - size) / 2;
-  const y = S.y + (S.size - size) / 2 + d.symbolOffsetY;
-  const spec = d.symbol;
-  const pieces = symbolPieces(spec);
   const parts: string[] = [];
-  for (const p of pieces) {
-    const { scale, rotation } = anim.piece(p, spec.rings);
-    const path = piecePath(spec, p, scale, rotation);
+  for (const p of symbolPieces(d.symbol)) {
+    const { scale, alt } = anim.piece(p);
+    const path = piecePath(p, alt ? ALT[p.id] : p.id, scale);
     if (path) parts.push(path);
   }
   if (!parts.length) return;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / SYMBOL_SIZE, size / SYMBOL_SIZE);
-  ctx.fillStyle = d.accent;
-  ctx.fill(new Path2D(parts.join(' ')), 'evenodd');
+  ctx.translate(S.x, S.y);
+  ctx.scale(S.size / SYMBOL_SIZE, S.size / SYMBOL_SIZE);
+  ctx.fillStyle = ACCENT;
+  ctx.fill(new Path2D(parts.join(' ')));
   ctx.restore();
 }
 
@@ -96,7 +91,7 @@ function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: Fra
     const top = T.tops[i];
     const dot = anim.dot(i);
     if (dot > 0) {
-      ctx.fillStyle = d.accent;
+      ctx.fillStyle = ACCENT;
       ctx.beginPath();
       ctx.arc(T.dotX, top + cap / 2, T.dotR * dot, 0, Math.PI * 2);
       ctx.fill();

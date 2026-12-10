@@ -1,6 +1,5 @@
-import { ACCENTS, BG_GREY } from './brand/colors';
-import { clonePreset, PRESETS } from './symbol/presets';
-import type { SymbolSpec } from './symbol/shapes';
+import { BG_GREY } from './brand/colors';
+import { cloneSeed, STARTERS, type SymbolSpec } from './symbol/shapes';
 
 export type Format = 'post' | 'carousel' | 'story' | 'reel';
 
@@ -21,13 +20,8 @@ export interface Design {
   artist: string;
   date: string;
   venue: string;
-  accent: string;
   background: string;
   symbol: SymbolSpec;
-  /** Multiplier on the layout's symbol size. */
-  symbolScale: number;
-  /** Vertical offset in px (output pixels). */
-  symbolOffsetY: number;
   photo: Photo | null;
   photoBW: boolean;
   photoZoom: number;
@@ -47,13 +41,10 @@ export interface MotionSettings {
 
 export const DEFAULT_DESIGN: Design = {
   artist: 'Johannex\nPol Not Paul',
-  date: 'Fri,25/09/26\n10pm-late',
+  date: 'Fri, 17/04/26\n10pm-late',
   venue: 'Bohne Caffèbar\nHauptstätterstr. 37\nStuttgart',
-  accent: ACCENTS[0].hex,
   background: BG_GREY,
-  symbol: clonePreset(PRESETS[0]),
-  symbolScale: 1,
-  symbolOffsetY: 0,
+  symbol: { shape: 'circle', seed: cloneSeed(STARTERS.circle.seed) },
   photo: null,
   photoBW: true,
   photoZoom: 1,

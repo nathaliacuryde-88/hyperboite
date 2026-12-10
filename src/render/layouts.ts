@@ -12,12 +12,13 @@ export interface Layout {
   photo: { x: number; y: number; w: number; h: number; r: number } | null;
 }
 
-// Measurements taken from the Figma output frames (Hyper, section 218:4839).
+// Measurements taken from the Figma post frame (Hyper, Hyper_logo3_post1, 191:4554).
 const POST: Layout = {
   w: 1080, h: 1350,
   band: { topY: 17.17, bottomY: 1259, startX: 36, scale: 1, fit: true },
   text: { x: 109, tops: [180, 626, 1072], fontSize: 36, lineHeight: 44, dotX: 74.3, dotR: 12.27 },
-  symbol: { x: 580, y: 175, size: 1000 },
+  // Fixed. The vertical mirror line sits at x = 1066, so the mirrored half bleeds off the right edge.
+  symbol: { x: 566, y: 180, size: 1000 },
   photo: null,
 };
 
@@ -34,7 +35,8 @@ const STORY: Layout = {
   w: 1080, h: 1920,
   band: { topY: 278, bottomY: 1790, startX: -5, scale: 0.85 },
   text: { x: 120, tops: [473, 1073, 1560], fontSize: 39, lineHeight: 50, dotX: 72, dotR: 13 },
-  symbol: { x: 473, y: 473, size: 1195 },
+  // Same rule as the post: mirror line at x = 1066, centred between the bands.
+  symbol: { x: 566, y: 460, size: 1000 },
   photo: null,
 };
 

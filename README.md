@@ -17,12 +17,13 @@ It replaces the earlier Figma Make "shape generator" (kept as `Create shape gene
 
 ## What you can edit
 
-- **Content:** line-up, date/time and venue (multi-line), plus the accent colour (yellow by default, or any of the brand variations or a custom colour).
-- **Symbol:**
-  - presets taken from the deck, or randomize
-  - shape, grid size, rings and gap
-  - per-cell editing: click a cell to select it (its mirrors follow), then change its shape (full / half / quarter), rotation, size or visibility; double-click a cell to switch it on or off
-  - symbol size and vertical position
+- **Content:** line-up, date/time and venue (multi-line).
+- **Symbol:** pick circle, square or triangle, then Generate variations or click cells in the quarter editor.
+  - The symbol is one shape family on a 6×6 grid. You design the 3×3 quarter next to the centre, and it is mirrored on both axes.
+  - Every piece fills its cell and faces away from the centre.
+  - Its position is fixed: the mirror line sits at the right edge of the post, so the mirrored half bleeds off and continues on carousel slide 2.
+  - The circle starting symbol is the Figma post `Hyper_logo3_post1`.
+- **Colour:** yellow `#E8FF3C` only.
 - **Carousel photo:** upload, B&W toggle, zoom and pan.
 - **Reel:** length, plus an audio track (MP3 / WAV / M4A) with a start point. Sound fades out at the end so the loop is clean.
 

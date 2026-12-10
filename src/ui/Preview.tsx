@@ -28,7 +28,7 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
     if (!ctx || (animated && playing)) return;
     if (animated) {
       const lengths = blockLines(design).map((l) => l.join('\n').length);
-      renderFrame(ctx, format, design, frameAt(time, motion.duration, design.symbol.shape, lengths));
+      renderFrame(ctx, format, design, frameAt(time, motion.duration, lengths));
     } else {
       renderFrame(ctx, format, design, undefined, true);
     }
@@ -66,7 +66,7 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
     let lastReport = 0;
     const tick = (now: number) => {
       const t = ((now - t0) / 1000) % D;
-      renderFrame(ctx, format, design, frameAt(t, D, design.symbol.shape, lengths));
+      renderFrame(ctx, format, design, frameAt(t, D, lengths));
       if (now - lastReport > 100) { onTime(t); lastReport = now; }
       raf = requestAnimationFrame(tick);
     };

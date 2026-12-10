@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ACCENTS } from './brand/colors';
 import { MONOGRAM_PATH, MONOGRAM_VIEWBOX } from './brand/wordmark';
 import { decodeAudio } from './export/audio';
 import { download, fileName } from './export/download';
@@ -7,8 +6,7 @@ import { checkMp4Support, renderMp4, type Mp4Support } from './export/mp4';
 import { exportPng } from './export/png';
 import { DEFAULT_DESIGN, DEFAULT_MOTION, FORMATS, type Design, type Format, type MotionSettings, type Photo } from './state';
 import { GridEditor } from './symbol/GridEditor';
-import { clonePreset, PRESETS } from './symbol/presets';
-import { randomGrid, resizeGrid, updateCell, VARIANTS, type ShapeType } from './symbol/shapes';
+import { cloneSeed, cycleCell, generate, STARTERS, type ShapeType } from './symbol/shapes';
 import { SymbolThumb } from './symbol/SymbolThumb';
 import { Preview } from './ui/Preview';
 
@@ -34,8 +32,6 @@ export default function App() {
   const [format, setFormat] = useState<Format>('post');
   const [design, setDesign] = useState<Design>(DEFAULT_DESIGN);
   const [motion, setMotion] = useState<MotionSettings>(DEFAULT_MOTION);
-  const [activePreset, setActivePreset] = useState<string | null>(PRESETS[0].name);
-  const [selected, setSelected] = useState<[number, number] | null>(null);
   const [playing, setPlaying] = useState(true);
   const [time, setTime] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -49,14 +45,8 @@ export default function App() {
   useEffect(() => { checkMp4Support().then(setSupport); }, []);
 
   const set = useCallback(<K extends keyof Design>(key: K, value: Design[K]) => setDesign((d) => ({ ...d, [key]: value })), []);
-  const setSymbol = useCallback((patch: Partial<Design['symbol']>, keepPreset = false) => {
-    setDesign((d) => ({ ...d, symbol: { ...d.symbol, ...patch } }));
-    if (!keepPreset) setActivePreset(null);
-  }, []);
-
+  const setSymbol = useCallback((symbol: Design['symbol']) => setDesign((d) => ({ ...d, symbol })), []);
   const spec = design.symbol;
-  const sel = selected && selected[0] < spec.gridSize && selected[1] < spec.gridSize ? selected : null;
-  const selCell = sel ? spec.grid[sel[0]][sel[1]] : null;
   const fmt = FORMATS.find((f) => f.id === format)!;
 
   // ── Photo ──
@@ -146,23 +136,6 @@ export default function App() {
               <span>Venue</span>
               <textarea rows={3} value={design.venue} onChange={(e) => set('venue', e.target.value)} />
             </label>
-            <div className="field">
-              <span>Accent colour</span>
-              <div className="swatches">
-                {ACCENTS.map((a) => (
-                  <button
-                    key={a.hex}
-                    title={a.name}
-                    className={`swatch${design.accent.toLowerCase() === a.hex.toLowerCase() ? ' on' : ''}`}
-                    style={{ background: a.hex }}
-                    onClick={() => set('accent', a.hex)}
-                  />
-                ))}
-                <label className="swatch custom" title="Custom colour">
-                  <input type="color" value={design.accent} onChange={(e) => set('accent', e.target.value)} />
-                </label>
-              </div>
-            </div>
             {format === 'carousel' && (
               <div className="field">
                 <span>Photo (slide 2)</span>
@@ -188,67 +161,30 @@ export default function App() {
           {/* ───────────── Symbol ───────────── */}
           <section>
             <h2>02 · Symbol</h2>
-            <div className="presets">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.name}
-                  title={p.name}
-                  className={`preset${activePreset === p.name ? ' on' : ''}`}
-                  onClick={() => { setDesign((d) => ({ ...d, symbol: clonePreset(p) })); setActivePreset(p.name); setSelected(null); }}
-                >
-                  <SymbolThumb spec={p} color={design.accent} />
-                  <span>{p.name}</span>
-                </button>
-              ))}
-            </div>
+            <p className="dim small">
+              One shape, mirrored on both axes. The half beyond the mirror line bleeds off the post
+              (and lands on carousel slide 2). Position and size are fixed.
+            </p>
             <div className="field">
               <span>Shape</span>
-              <div className="seg">
+              <div className="shape-pick">
                 {SHAPES.map((s) => (
-                  <button key={s} className={spec.shape === s ? 'on' : ''} onClick={() => setSymbol({ shape: s })}>{s}</button>
+                  <button key={s} className={spec.shape === s ? 'on' : ''}
+                    onClick={() => setSymbol({ shape: s, seed: cloneSeed(STARTERS[s].seed) })}>
+                    <SymbolThumb spec={spec.shape === s ? spec : STARTERS[s]} />
+                    <span>{s}</span>
+                  </button>
                 ))}
               </div>
             </div>
-            <div className="row2">
-              <Stepper label="Grid" value={spec.gridSize} min={1} max={6}
-                onChange={(n) => { setSymbol({ gridSize: n, grid: resizeGrid(spec.grid, n) }); setSelected(null); }} />
-              <Stepper label="Rings" value={spec.rings} min={1} max={5} onChange={(n) => setSymbol({ rings: n })} />
+            <div className="row">
+              <button className="btn grow" onClick={() => setSymbol(generate(spec.shape, spec))}>↻ Generate</button>
+              <button className="btn" onClick={() => setSymbol({ shape: spec.shape, seed: cloneSeed(STARTERS[spec.shape].seed) })}>Reset</button>
             </div>
-            <Slider label="Gap" min={0} max={60} step={1} value={spec.gap} onChange={(v) => setSymbol({ gap: v })} />
-            <button className="btn wide" onClick={() => { setSymbol({ grid: randomGrid(spec.gridSize, spec.shape) }); setSelected(null); }}>
-              ↻ Randomize
-            </button>
-
             <div className="field">
-              <span>Edit cells <em className="muted">— click to select · double-click on/off</em></span>
-              <GridEditor
-                spec={spec}
-                selected={sel}
-                onSelect={setSelected}
-                onToggle={(r, c) => setSymbol({ grid: updateCell(spec.grid, r, c, { active: !spec.grid[r][c].active }) })}
-              />
-              {sel && selCell && (
-                <div className="cell-tools">
-                  <div className="seg">
-                    {VARIANTS.map((v) => (
-                      <button key={v} className={selCell.variant === v ? 'on' : ''}
-                        onClick={() => setSymbol({ grid: updateCell(spec.grid, sel[0], sel[1], { variant: v, active: true }) })}>{v}</button>
-                    ))}
-                  </div>
-                  <div className="row">
-                    <button className="btn" onClick={() => setSymbol({ grid: updateCell(spec.grid, sel[0], sel[1], { rotation: (selCell.rotation + 90) % 360 }) })}>Rotate 90°</button>
-                    <button className="btn" onClick={() => setSymbol({ grid: updateCell(spec.grid, sel[0], sel[1], { rotation: (selCell.rotation + 45) % 360 }) })}>45°</button>
-                    <button className="btn" onClick={() => setSymbol({ grid: updateCell(spec.grid, sel[0], sel[1], { active: !selCell.active }) })}>
-                      {selCell.active ? 'Hide' : 'Show'}
-                    </button>
-                  </div>
-                  <Slider label="Cell size" min={0.4} max={2} step={0.05} value={selCell.scale}
-                    onChange={(v) => setSymbol({ grid: updateCell(spec.grid, sel[0], sel[1], { scale: v }) })} />
-                </div>
-              )}
+              <span>Edit <em className="muted">— click a cell to change its piece; the other three quarters mirror it</em></span>
+              <GridEditor spec={spec} onCycle={(r, c) => setSymbol(cycleCell(spec, r, c))} />
             </div>
-            <Slider label="Symbol size" min={0.6} max={1.4} step={0.01} value={design.symbolScale} onChange={(v) => set('symbolScale', v)} />
-            <Slider label="Symbol ↑↓" min={-300} max={300} step={1} value={design.symbolOffsetY} onChange={(v) => set('symbolOffsetY', v)} />
           </section>
 
           {/* ───────────── Export ───────────── */}
@@ -349,18 +285,5 @@ function Slider({ label, min, max, step, value, onChange }: {
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
       <output>{Number.isInteger(step) ? value : value.toFixed(2)}</output>
     </label>
-  );
-}
-
-function Stepper({ label, value, min, max, onChange }: {
-  label: string; value: number; min: number; max: number; onChange: (v: number) => void;
-}) {
-  return (
-    <div className="stepper">
-      <span>{label}</span>
-      <button onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min}>−</button>
-      <output>{value}</output>
-      <button onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max}>+</button>
-    </div>
   );
 }

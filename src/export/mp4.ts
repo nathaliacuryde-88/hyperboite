@@ -88,7 +88,7 @@ export async function renderMp4(
     if (signal?.aborted) { video.close(); throw new DOMException('Cancelled', 'AbortError'); }
     if (encodeError) throw encodeError;
     const t = i / fps;
-    renderFrame(ctx, format, design, frameAt(t, duration, design.symbol.shape, lengths));
+    renderFrame(ctx, format, design, frameAt(t, duration, lengths));
     const frame = new VideoFrame(canvas, { timestamp: Math.round(i * frameUs), duration: Math.round(frameUs) });
     video.encode(frame, { keyFrame: i % (fps * 2) === 0 });
     frame.close();

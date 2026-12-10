@@ -68,34 +68,26 @@ textarea:focus { border-color: var(--accent); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--text); color: #000; }
 
-.swatches { display: flex; gap: 6px; }
-.swatch { width: 30px; height: 30px; border: 1px solid var(--line); cursor: pointer; padding: 0; position: relative; }
-.swatch.on { outline: 1px solid var(--text); outline-offset: 2px; }
-.swatch.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); overflow: hidden; }
-.swatch.custom input { opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 
 .slider { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; }
 .slider output { text-align: right; font-size: 11px; color: var(--dim); }
 input[type='range'] { accent-color: var(--accent); width: 100%; }
 
-.stepper { display: grid; grid-template-columns: 1fr 28px 28px 28px; align-items: center; border: 1px solid var(--line); padding-left: 10px; }
-.stepper button { background: none; border: 0; border-left: 1px solid var(--line); height: 30px; cursor: pointer; }
-.stepper button:disabled { opacity: 0.3; cursor: default; }
-.stepper output { text-align: center; }
 
-.presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.preset { background: var(--grey); border: 1px solid transparent; padding: 6px 4px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.preset span { font-size: 9px; color: #000; text-transform: uppercase; }
-.preset.on { border-color: var(--accent); outline: 1px solid var(--accent); }
 .thumb { width: 100%; aspect-ratio: 1; display: block; }
 
-.grid-editor { width: 100%; max-width: 220px; aspect-ratio: 1; background: var(--grey); display: block; }
+.ge-wrap { display: flex; align-items: stretch; gap: 0; }
+.grid-editor { width: 100%; max-width: 240px; aspect-ratio: 1; background: var(--grey); display: block; }
+.ge-axis { border-left: 2px dashed var(--accent); padding-left: 8px; display: flex; align-items: center; font-size: 10px; color: var(--dim); text-transform: uppercase; }
+.ge-plus { stroke: rgba(0, 0, 0, 0.35); stroke-width: 4; fill: none; }
+.shape-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shape-pick button { background: var(--grey); border: 1px solid transparent; padding: 8px 8px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.shape-pick button span { font-size: 10px; color: #000; text-transform: uppercase; }
+.shape-pick button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn.grow { flex: 1; }
 .ge-cell { fill: transparent; stroke: rgba(0, 0, 0, 0.18); stroke-width: 3; }
-.ge-cell.sel { fill: rgba(0, 0, 0, 0.08); }
-.ge-cell.primary { stroke: #000; stroke-width: 8; }
+.ge-cell:hover { fill: rgba(0, 0, 0, 0.06); }
 .ge-shape { fill: #000; }
-.ge-shape.off { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 4; stroke-dasharray: 14 10; }
-.cell-tools { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); }
 
 .progress { position: relative; height: 22px; border: 1px solid var(--line); display: flex; align-items: center; }
 .progress div { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 0.1s; }
