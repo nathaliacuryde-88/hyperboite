@@ -83,15 +83,12 @@ function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: F
   ctx.restore();
 }
 
-/** House style for the info text: the line-up always in capitals, and — the font
- *  being monospaced — no space after a comma or a full stop. */
-export const styleText = (s: string, caps = false) => {
-  const t = s.replace(/\r/g, '').replace(/([,.])[ \t]+/g, '$1');
-  return caps ? t.toUpperCase() : t;
-};
+/** House style for the info text: the font being monospaced, no space after a
+ *  comma or a full stop. Letter case is kept exactly as typed. */
+export const styleText = (s: string) => s.replace(/\r/g, '').replace(/([,.])[ \t]+/g, '$1');
 
 export const blockLines = (d: Design) =>
-  [d.artist, d.date, d.venue].map((s, i) => styleText(s, i === 0).split('\n'));
+  [d.artist, d.date, d.venue].map((s) => styleText(s).split('\n'));
 
 /** The bullet before each info block takes the symbol's shape: dot, square or triangle.
  *  Sizes are matched by area so the three read with the same weight. */

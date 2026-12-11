@@ -95,7 +95,7 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
             <article key={e.id} className="lib-card">
               <img src={library.assetUrl(e.thumbId)} alt="" loading="lazy" />
               <div className="lib-info">
-                <strong>{e.edition || firstLine(styleText(e.design.artist, true))}</strong>
+                <strong>{e.edition || firstLine(styleText(e.design.artist))}</strong>
                 <span>{firstLine(styleText(e.design.date))}</span>
                 <span className="dim">{fmt.label}{e.duration ? ` · ${e.duration}s` : ''}</span>
                 <span className="dim small">

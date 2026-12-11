@@ -46,7 +46,7 @@ export interface MotionSettings {
 export const activeMusic = (m: MotionSettings) => (m.withSound && m.audio ? m.beatMap : null);
 
 export const DEFAULT_DESIGN: Design = {
-  artist: 'Johannex\nPol Not Paul',
+  artist: 'Johannex\nPOL NOT PAUL',
   date: 'Fri, 17/04/26\n10pm-late',
   venue: 'Bohne Caffèbar\nHauptstätterstr. 37\nStuttgart',
   background: BG_GREY,

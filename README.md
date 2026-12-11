@@ -31,7 +31,7 @@ A shared **Library** of the versions the team chose for each edition, in both pl
 
 ## Text style
 
-- The line-up is always set in capitals.
+- Letter case is kept exactly as typed in the text boxes (default line-up: "Johannex" / "POL NOT PAUL").
 - No space follows a comma or a full stop (monospace). For example, "Fri, 17/04/26" becomes "Fri,17/04/26".
 - The marker before each block follows the symbol: a dot, a square, or a triangle pointing at the text.
 

@@ -141,7 +141,7 @@ export default function App() {
   };
 
   const defaultEdition = () =>
-    [styleText(design.artist, true).split('\n').filter(Boolean).join(' + '), styleText(design.date).split('\n')[0]]
+    [styleText(design.artist).split('\n').filter(Boolean).join(' + '), styleText(design.date).split('\n')[0]]
       .filter(Boolean).join(' — ');
 
   const login = async (password: string, name: string) => {
