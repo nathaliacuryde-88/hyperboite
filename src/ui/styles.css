@@ -148,3 +148,7 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .lib-login { max-width: 420px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
 .lib-login input { width: 100%; background: #000; border: 1px solid var(--line); padding: 8px 10px; outline: none; }
 .lib-login input:focus { border-color: var(--accent); }
+
+.listening { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.listening .meter { flex: 1; min-width: 80px; height: 6px; background: var(--line); }
+.listening .meter div { height: 100%; background: var(--accent); transition: width 60ms linear; }

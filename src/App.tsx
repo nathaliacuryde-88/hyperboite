@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MONOGRAM_PATH, MONOGRAM_VIEWBOX } from './brand/wordmark';
 import { decodeAudio, prepareAudio } from './export/audio';
+import { listen, type ListenSource } from './export/listen';
 import { analyseBeats } from './export/beats';
 import { isSynced } from './motion/timeline';
 import { download, fileName } from './export/download';
@@ -209,6 +210,34 @@ export default function App() {
     }
   };
 
+  // Listen to the room or another tab (e.g. Spotify) for the reel's length.
+  const [listening, setListening] = useState<{ source: ListenSource; elapsed: number; level: number } | null>(null);
+  const listenAbort = useRef<AbortController | null>(null);
+  const startListening = async (source: ListenSource) => {
+    setMessage(null);
+    const ac = new AbortController();
+    listenAbort.current = ac;
+    setPlaying(false);
+    setListening({ source, elapsed: 0, level: 0 });
+    try {
+      const buf = await listen({
+        source, seconds: motion.duration, signal: ac.signal,
+        onLevel: (level, elapsed) => setListening({ source, elapsed, level }),
+      });
+      setMotion((m) => ({
+        ...m, audio: buf, audioOffset: 0, withSound: false, beatMap: null,
+        audioName: source === 'mic' ? 'Listened through the microphone' : 'Listened to a tab / the computer',
+      }));
+      setTime(0);
+      setPlaying(true);
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setMessage((e as Error).message);
+    } finally {
+      setListening(null);
+      listenAbort.current = null;
+    }
+  };
+
   // ── Export ──
   const doExport = async () => {
     setMessage(null);
@@ -396,19 +425,34 @@ export default function App() {
                     </button>
                     <label className="check">
                       <input type="checkbox" checked={motion.withSound} disabled={!motion.audio}
-                        onChange={(e) => setMotion((m) => ({ ...m, withSound: e.target.checked }))} /> with sound
+                        onChange={(e) => setMotion((m) => ({ ...m, withSound: e.target.checked }))} /> sound in the video
                     </label>
                   </div>
+                  <span className="muted small">Or move to music playing now — it is only used for the beat, never put in the video:</span>
+                  {listening ? (
+                    <div className="listening">
+                      <span className="small">● Listening {listening.source === 'mic' ? 'through the microphone' : 'to the shared sound'} · {Math.max(0, Math.ceil(motion.duration - listening.elapsed))}s left</span>
+                      <div className="meter"><div style={{ width: `${Math.round(listening.level * 100)}%` }} /></div>
+                      <button className="link" onClick={() => listenAbort.current?.abort()}>cancel</button>
+                    </div>
+                  ) : (
+                    <div className="row">
+                      <button className="btn grow" disabled={!!busy} onClick={() => startListening('mic')}>Listen · microphone</button>
+                      <button className="btn grow" disabled={!!busy} onClick={() => startListening('tab')}>Listen · tab sound</button>
+                    </div>
+                  )}
                   {motion.audio && (
                     <>
                       <span className="muted small">{motion.audioName} · {motion.audio.duration.toFixed(1)}s</span>
-                      <span className={`beat-status small${motion.withSound && motion.beatMap && isSynced(motion.duration, motion.beatMap) ? ' on' : ''}`}>
-                        {!motion.withSound ? 'Sound off — fixed rhythm'
-                          : analysing || !motion.beatMap ? 'Finding the beat…'
+                      <span className={`beat-status small${motion.beatMap && isSynced(motion.duration, motion.beatMap) ? ' on' : ''}`}>
+                        {analysing || !motion.beatMap ? 'Finding the beat…'
                           : isSynced(motion.duration, motion.beatMap)
-                            ? `● Synced to the beat · ${motion.beatMap.times.length} beats${motion.beatMap.bpm ? ` · ~${motion.beatMap.bpm} BPM` : ''}`
+                            ? `● Synced to the beat · ${motion.beatMap.times.length} beats${motion.beatMap.bpm ? ` · ~${motion.beatMap.bpm} BPM` : ''}${motion.withSound ? '' : ' · no sound in the video'}`
                             : 'No clear beat in this part — using the fixed rhythm'}
                       </span>
+                      <button className="link small" onClick={() => setMotion((m) => ({ ...m, audio: null, audioName: '', beatMap: null, withSound: true }))}>
+                        Remove audio — back to the fixed rhythm
+                      </button>
                       <Slider label="Start at (s)" min={0} max={Math.max(0, motion.audio.duration - motion.duration)} step={0.1}
                         value={motion.audioOffset} onChange={(v) => setMotion((m) => ({ ...m, audioOffset: v }))} />
                     </>

@@ -34,6 +34,7 @@ export interface Design {
 export interface MotionSettings {
   duration: number;
   fps: number;
+  /** Put the audio in the MP4 (the motion follows the beat either way). */
   withSound: boolean;
   audio: AudioBuffer | null;
   audioName: string;
@@ -42,8 +43,8 @@ export interface MotionSettings {
   beatMap: BeatMap | null;
 }
 
-/** The beat map the animation should follow right now, if any. */
-export const activeMusic = (m: MotionSettings) => (m.withSound && m.audio ? m.beatMap : null);
+/** The beat map the animation follows: any loaded or recorded audio, whether or not its sound goes in the video. */
+export const activeMusic = (m: MotionSettings) => (m.audio ? m.beatMap : null);
 
 export const DEFAULT_DESIGN: Design = {
   artist: 'Johannex\nPOL NOT PAUL',

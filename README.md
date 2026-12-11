@@ -6,6 +6,13 @@ a grey canvas, the HYPER BOÎTE wordmark band at the top and bottom, three info 
 
 It replaces the earlier Figma Make "shape generator" (kept as `Create shape generator.zip` for reference).
 
+## Listening to music that's playing
+
+In the reel's Sound section, **Listen · microphone** or **Listen · tab sound** records whatever is playing for the length of the reel. The motion then follows that beat; the sound is never put in the video unless you upload an audio file and tick "sound in the video".
+
+- Microphone: plays through the room. Turn the music up and don't use headphones.
+- Tab sound (Chrome or Edge): pick the tab playing the music (e.g. Spotify in the browser) and switch on "Share tab audio". On Windows, sharing the entire screen can also share the computer's sound.
+
 ## Library
 
 A shared **Library** of the versions the team chose for each edition, in both places the tool runs:
