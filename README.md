@@ -6,6 +6,12 @@ a grey canvas, the HYPER BOÎTE wordmark band at the top and bottom, three info 
 
 It replaces the earlier Figma Make "shape generator" (kept as `Create shape generator.zip` for reference).
 
+## Website
+
+The tool is live at **https://nathaliacuryde-88.github.io/hyperboite/**.
+- Every push to `main` rebuilds and publishes it (`.github/workflows/pages.yml`).
+- One-time setup: in the repo, go to Settings → Pages → Build and deployment and set Source to **GitHub Actions**.
+
 ## Formats
 
 | Tab | Size | Output |
