@@ -6,13 +6,28 @@ a grey canvas, the HYPER BOÎTE wordmark band at the top and bottom, three info 
 
 It replaces the earlier Figma Make "shape generator" (kept as `Create shape generator.zip` for reference).
 
-## Library (Claude artifact only)
+## Library
 
-Inside the Claude artifact the tool has a shared **Library**:
+A shared **Library** of the versions the team chose for each edition, in both places the tool runs:
 - **Save:** in the Export panel, type the edition name (it defaults to line-up + date) and click **Save to library**. The tool renders the files (PNG, both carousel slides, or the MP4) and stores them with the design.
-- **Use:** **Library** (top right) lists every saved version, newest first, with who saved it and when. Anyone with access can **Download** the files straight from there, or **Open in editor** to reload the version.
-- **Who can save:** people the artifact is shared with as **Contributor** or above. Viewers can see and download.
-- It uses the artifact's shared storage, so it doesn't exist on the GitHub Pages copy.
+- **Use:** **Library** (top right) lists every saved version, newest first, with who saved it and when. From there anyone can **Download** the files, or **Open in editor** to reload the version.
+
+**On the website (GitHub Pages):**
+- Versions are committed to the `library` branch of this repo, which is separate from `main`, so saving never rebuilds the site.
+- The branch holds `index.json` (the list) and one folder per version under `files/`.
+- The **team password** is a GitHub fine-grained token. Each browser asks for it once and keeps it. To make one:
+  1. Go to GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.
+  2. Under Repository access, choose **Only select repositories → hyperboite**.
+  3. Under Permissions, set **Contents: Read and write**.
+  4. Pick an expiry, then share the token with the team as the password.
+- **Things to know:**
+  - The repo is public, so anyone browsing it on GitHub can see the saved files.
+  - The token can also change `main`. To protect it, add a branch ruleset on `main` that only you can bypass.
+  - Reels are 10–20 MB each. GitHub works best below about 1 GB in total.
+
+**In the Claude artifact:**
+- Versions use the artifact's own shared storage.
+- Anyone the artifact is shared with as **Contributor** or above can save. Viewers can see and download.
 
 ## Text style
 

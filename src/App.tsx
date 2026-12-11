@@ -11,7 +11,7 @@ import { GridEditor } from './symbol/GridEditor';
 import { cloneSeed, cycleCell, generate, STARTERS, type ShapeType } from './symbol/shapes';
 import { SymbolThumb } from './symbol/SymbolThumb';
 import { Preview } from './ui/Preview';
-import { fetchAsset, libraryAccess, saveToLibrary, watchLibrary, type LibEntry, type LibraryAccess } from './library/library';
+import { library, type LibEntry, type LibraryAccess } from './library/library';
 import { LibraryPanel } from './library/LibraryPanel';
 import { styleText } from './render/renderFrame';
 
@@ -50,20 +50,22 @@ export default function App() {
   useEffect(() => { checkMp4Support().then(setSupport); }, []);
 
   // ── Library (only inside the Claude artifact) ──
-  const [lib, setLib] = useState<LibraryAccess>({ read: false, write: false });
+  const [lib, setLib] = useState<LibraryAccess>({ available: false, read: false, write: false, needsLogin: false });
   const [libOpen, setLibOpen] = useState(false);
   const [entries, setEntries] = useState<LibEntry[]>([]);
   const [libStatus, setLibStatus] = useState<'loading' | 'ready' | 'stale' | 'error'>('loading');
   const [libError, setLibError] = useState<string | null>(null);
   const [edition, setEdition] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
-  useEffect(() => { libraryAccess().then(setLib); }, []);
+  useEffect(() => { library.access().then(setLib); }, []);
   useEffect(() => {
     if (!lib.read) return;
     let unsub = () => {};
     let live = true;
     const timer = setTimeout(() => setLibStatus((s) => (s === 'loading' ? 'stale' : s)), 10000);
-    watchLibrary(
+    setLibStatus('loading');
+    setLibError(null);
+    library.watch(
       (list, confirmed) => {
         setEntries(list);
         if (confirmed) { clearTimeout(timer); setLibStatus('ready'); }
@@ -129,7 +131,7 @@ export default function App() {
     if (d.photoAssetId) {
       try {
         const img = new Image();
-        img.src = URL.createObjectURL(await fetchAsset(d.photoAssetId));
+        img.src = URL.createObjectURL(await library.fetchAsset(d.photoAssetId));
         await img.decode();
         setDesign((cur) => ({ ...cur, photo: { original: img, source: cur.photoBW ? toBW(img) : img } }));
       } catch {
@@ -142,14 +144,25 @@ export default function App() {
     [styleText(design.artist, true).split('\n').filter(Boolean).join(' + '), styleText(design.date).split('\n')[0]]
       .filter(Boolean).join(' — ');
 
+  const login = async (password: string, name: string) => {
+    await library.login!(password, name);
+    setLib(await library.access());
+  };
+  const logout = () => {
+    library.logout?.();
+    setEntries([]);
+    library.access().then(setLib);
+  };
+
   const doSave = async () => {
+    if (lib.needsLogin) { setLibOpen(true); return; }
     setMessage(null);
     setSaved(null);
     setPlaying(false);
     setProgress(0);
     abortRef.current = new AbortController();
     try {
-      await saveToLibrary({
+      await library.save({
         edition: edition.trim() || defaultEdition(),
         format, design, motion,
         onStatus: setBusy, onProgress: setProgress, signal: abortRef.current.signal,
@@ -217,7 +230,7 @@ export default function App() {
           ))}
         </nav>
         <div className="top-right">
-          {lib.read && (
+          {lib.available && (
             <button className="btn" onClick={() => setLibOpen(true)}>
               Library{entries.length ? ` (${entries.length})` : ''}
             </button>
@@ -225,7 +238,7 @@ export default function App() {
         </div>
       </header>
       {libOpen && (
-        <LibraryPanel entries={entries} status={libStatus} error={libError}
+        <LibraryPanel access={lib} onLogin={login} onLogout={logout} entries={entries} status={libStatus} error={libError}
           onOpen={openEntry} onClose={() => setLibOpen(false)} />
       )}
 
@@ -374,7 +387,7 @@ export default function App() {
                   ? `Export MP4 ${motion.withSound && motion.audio ? 'with sound' : 'without sound'}`
                   : format === 'carousel' ? 'Export slides 1 + 2 (PNG)' : 'Export PNG')}
               </button>
-              {lib.read && lib.write !== false && (
+              {lib.available && (lib.needsLogin || lib.write !== false) && (
                 <div className="lib-save">
                   <label className="field">
                     <span>Edition</span>

@@ -122,7 +122,7 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .lib-save input { width: 100%; background: #000; border: 1px solid var(--line); padding: 8px 10px; outline: none; }
 .lib-save input:focus { border-color: var(--accent); }
 .ok { margin: 0; color: var(--accent); }
-.lib-overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.94); overflow-y: auto; padding: 28px 32px 48px; }
+.lib-overlay { position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto; padding: 28px 32px 48px; }
 .lib-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 20px; }
 .lib-head h2 { margin: 0 0 6px; font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
@@ -131,3 +131,6 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .lib-info { display: flex; flex-direction: column; gap: 3px; font-size: 12px; overflow-wrap: anywhere; }
 .lib-info strong { font-weight: 400; color: var(--accent); text-transform: uppercase; }
 .lib-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.lib-login { max-width: 420px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+.lib-login input { width: 100%; background: #000; border: 1px solid var(--line); padding: 8px 10px; outline: none; }
+.lib-login input:focus { border-color: var(--accent); }
