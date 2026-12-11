@@ -1,7 +1,7 @@
 // "Motion accelerated" — the Concept 01 animation, as a pure function of time.
-// An endless loop: the first and last frames are both the finished design (the
-// designed symbol, all the text, the bands a whole lockup further on), so a Reel
-// or Story repeats with no visible start or end.
+// An endless loop: the symbol and the bands end exactly where they start, so a
+// Reel repeats with no jump. The info text types in at the start of each loop and
+// stays on screen until the end (it never erases).
 //
 // The static symbol stays simple; the motion travels through richer states of
 // the same shape family and always comes back to the designed symbol:
@@ -12,7 +12,7 @@
 // Every move travels as a wave from the mirror line outwards.
 import { energyAt, type BeatMap } from '../export/beats';
 import type { Cell } from '../symbol/shapes';
-import { clamp01, easeInOutCubic, progress } from './easing';
+import { clamp01, easeInOutCubic, easeOutBack, progress } from './easing';
 
 export interface CellAnim {
   /** Morph position along the shape family's cycle (0 = the designed piece; may be fractional). */
@@ -46,6 +46,10 @@ export const STATIC: FrameAnim = {
 /** Room at the end of the loop for the symbol to arrive back on its design. */
 const TAIL = 0.9;
 const ATTACK = 0.03;
+/** Info text: each block's bullet pops in, then its text types out. It stays until the loop restarts. */
+const CHARS_PER_SEC = 38;
+const TEXT_START = 0.3;
+const TEXT_STAGGER = 0.3;
 const FIRST_BEAT = 0.5;
 /**
  * Wordmark bands, measured from the team's reference story (HB_post1_stories):
@@ -261,7 +265,7 @@ function bandShift(t: number, duration: number): number {
   return -BAND_LOCKUPS * (n + smoothstep(clamp01((t - n * period) / move)));
 }
 
-export function frameAt(t: number, duration: number, _textLengths: number[], music?: BeatMap | null): FrameAnim {
+export function frameAt(t: number, duration: number, textLengths: number[], music?: BeatMap | null): FrameAnim {
   const plan = planFor(duration, music);
 
   return {
@@ -293,8 +297,10 @@ export function frameAt(t: number, duration: number, _textLengths: number[], mus
 
       return { step, scale, invert: envAt(plan.invert, tc), bloom: envAt(plan.bloom, tc) };
     },
-    // The text stays in place for the whole loop.
-    chars: () => Infinity,
-    dot: () => 1,
+    chars: (i) => {
+      const start = TEXT_START + 0.1 + i * TEXT_STAGGER;
+      return Math.min(textLengths[i] ?? 0, Math.max(0, (t - start) * CHARS_PER_SEC));
+    },
+    dot: (i) => Math.max(0, easeOutBack(progress(t, TEXT_START + i * TEXT_STAGGER, 0.35))),
   };
 }
