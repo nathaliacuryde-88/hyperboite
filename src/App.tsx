@@ -142,10 +142,76 @@ export default function App() {
       </header>
 
       <main className="main">
-        <aside className="panel">
+        <aside className="panel panel-left">
+          {/* ───────────── Symbol ───────────── */}
+          <section>
+            <h2>01 · Symbol</h2>
+            <p className="dim small">
+              One shape, mirrored on both axes. The half beyond the mirror line bleeds off the post
+              (and lands on carousel slide 2). Position and size are fixed.
+            </p>
+            <div className="field">
+              <span>Shape</span>
+              <div className="shape-pick">
+                {SHAPES.map((s) => (
+                  <button key={s} className={spec.shape === s ? 'on' : ''}
+                    onClick={() => setSymbol({ shape: s, seed: cloneSeed(STARTERS[s].seed) })}>
+                    <SymbolThumb spec={spec.shape === s ? spec : STARTERS[s]} />
+                    <span>{s}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="row">
+              <button className="btn grow" onClick={() => setSymbol(generate(spec.shape, spec))}>↻ Generate</button>
+              <button className="btn" onClick={() => setSymbol({ shape: spec.shape, seed: cloneSeed(STARTERS[spec.shape].seed) })}>Reset</button>
+            </div>
+            <div className="field">
+              <span>Edit <em className="muted">— click a cell to change its piece; the other three quarters mirror it</em></span>
+              <GridEditor spec={spec} onCycle={(r, c) => setSymbol(cycleCell(spec, r, c))} />
+            </div>
+          </section>
+        </aside>
+
+        <div className="stage">
+          <Preview
+            format={format}
+            design={design}
+            motion={motion}
+            playing={playing && !busy}
+            time={time}
+            onTime={setTime}
+            onPhotoClick={format === 'carousel' ? () => photoInput.current?.click() : undefined}
+          />
+          {format === 'reel' && (
+            <div className="transport">
+              <button className="btn" onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
+              <input type="range" min={0} max={motion.duration} step={1 / 30} value={time}
+                onChange={(e) => { setPlaying(false); setTime(+e.target.value); }} />
+              <span className="dim">{time.toFixed(1)} / {motion.duration}s</span>
+            </div>
+          )}
+          {format === 'carousel' && <p className="dim center">Slide 2 continues the symbol of slide 1 — post both as one carousel.</p>}
+          <div className="export-bar">
+            <button className="btn primary export-btn" disabled={!!busy} onClick={doExport}>
+              {busy ?? (fmt.kind === 'mp4'
+                ? `Export MP4 ${motion.withSound && motion.audio ? 'with sound' : 'without sound'}`
+                : format === 'carousel' ? 'Export slides 1 + 2 (PNG)' : 'Export PNG')}
+            </button>
+            {busy && fmt.kind === 'mp4' && (
+              <div className="progress">
+                <div style={{ width: `${Math.round(progress * 100)}%` }} />
+                <button className="link" onClick={() => abortRef.current?.abort()}>cancel</button>
+              </div>
+            )}
+            {message && <p className="warn">{message}</p>}
+          </div>
+        </div>
+
+        <aside className="panel panel-right">
           {/* ───────────── Content ───────────── */}
           <section>
-            <h2>01 · Content</h2>
+            <h2>02 · Content</h2>
             <label className="field">
               <span>Artist / line-up</span>
               <textarea rows={2} value={design.artist} onChange={(e) => set('artist', e.target.value)} />
@@ -179,36 +245,6 @@ export default function App() {
               </div>
             )}
           </section>
-
-          {/* ───────────── Symbol ───────────── */}
-          <section>
-            <h2>02 · Symbol</h2>
-            <p className="dim small">
-              One shape, mirrored on both axes. The half beyond the mirror line bleeds off the post
-              (and lands on carousel slide 2). Position and size are fixed.
-            </p>
-            <div className="field">
-              <span>Shape</span>
-              <div className="shape-pick">
-                {SHAPES.map((s) => (
-                  <button key={s} className={spec.shape === s ? 'on' : ''}
-                    onClick={() => setSymbol({ shape: s, seed: cloneSeed(STARTERS[s].seed) })}>
-                    <SymbolThumb spec={spec.shape === s ? spec : STARTERS[s]} />
-                    <span>{s}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="row">
-              <button className="btn grow" onClick={() => setSymbol(generate(spec.shape, spec))}>↻ Generate</button>
-              <button className="btn" onClick={() => setSymbol({ shape: spec.shape, seed: cloneSeed(STARTERS[spec.shape].seed) })}>Reset</button>
-            </div>
-            <div className="field">
-              <span>Edit <em className="muted">— click a cell to change its piece; the other three quarters mirror it</em></span>
-              <GridEditor spec={spec} onCycle={(r, c) => setSymbol(cycleCell(spec, r, c))} />
-            </div>
-          </section>
-
           {/* ───────────── Export ───────────── */}
           <section>
             <h2>03 · Export</h2>
@@ -260,41 +296,6 @@ export default function App() {
             {fmt.kind === 'png' && <p className="dim small">Exports at {fmt.w}×{fmt.h}px — ready for Instagram.</p>}
           </section>
         </aside>
-
-        <div className="stage">
-          <Preview
-            format={format}
-            design={design}
-            motion={motion}
-            playing={playing && !busy}
-            time={time}
-            onTime={setTime}
-            onPhotoClick={format === 'carousel' ? () => photoInput.current?.click() : undefined}
-          />
-          {format === 'reel' && (
-            <div className="transport">
-              <button className="btn" onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
-              <input type="range" min={0} max={motion.duration} step={1 / 30} value={time}
-                onChange={(e) => { setPlaying(false); setTime(+e.target.value); }} />
-              <span className="dim">{time.toFixed(1)} / {motion.duration}s</span>
-            </div>
-          )}
-          {format === 'carousel' && <p className="dim center">Slide 2 continues the symbol of slide 1 — post both as one carousel.</p>}
-          <div className="export-bar">
-            <button className="btn primary export-btn" disabled={!!busy} onClick={doExport}>
-              {busy ?? (fmt.kind === 'mp4'
-                ? `Export MP4 ${motion.withSound && motion.audio ? 'with sound' : 'without sound'}`
-                : format === 'carousel' ? 'Export slides 1 + 2 (PNG)' : 'Export PNG')}
-            </button>
-            {busy && fmt.kind === 'mp4' && (
-              <div className="progress">
-                <div style={{ width: `${Math.round(progress * 100)}%` }} />
-                <button className="link" onClick={() => abortRef.current?.abort()}>cancel</button>
-              </div>
-            )}
-            {message && <p className="warn">{message}</p>}
-          </div>
-        </div>
       </main>
 
       <input ref={photoInput} type="file" accept="image/*" hidden
