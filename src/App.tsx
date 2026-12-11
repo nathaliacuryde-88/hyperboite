@@ -6,6 +6,7 @@ import { isSynced } from './motion/timeline';
 import { download, fileName } from './export/download';
 import { checkMp4Support, renderMp4, type Mp4Support } from './export/mp4';
 import { exportPng } from './export/png';
+import { shapePng, shapeSvg, type ShapeColor } from './export/shape';
 import { DEFAULT_DESIGN, DEFAULT_MOTION, FORMATS, type Design, type Format, type MotionSettings, type Photo } from './state';
 import { GridEditor } from './symbol/GridEditor';
 import { cloneSeed, cycleCell, generate, STARTERS, type ShapeType } from './symbol/shapes';
@@ -40,6 +41,16 @@ export default function App() {
   const [playing, setPlaying] = useState(true);
   const [time, setTime] = useState(0);
   const [showSafe, setShowSafe] = useState(false);
+  const [shapeColor, setShapeColor] = useState<ShapeColor>('yellow');
+  const saveShape = async (kind: 'svg' | 'png') => {
+    setMessage(null);
+    try {
+      const blob = kind === 'svg' ? shapeSvg(design.symbol, shapeColor) : await shapePng(design.symbol, shapeColor);
+      await download(blob, fileName(`symbol-${design.symbol.shape}-${shapeColor}`, kind));
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
@@ -271,6 +282,18 @@ export default function App() {
             <div className="field">
               <span>Edit <em className="muted">— click a cell to change its piece; the other three quarters mirror it</em></span>
               <GridEditor spec={spec} onCycle={(r, c) => setSymbol(cycleCell(spec, r, c))} />
+            </div>
+            <div className="field">
+              <span>Download the shape only <em className="muted">— the whole mirrored symbol, transparent background</em></span>
+              <div className="seg">
+                {(['yellow', 'black'] as const).map((c) => (
+                  <button key={c} className={shapeColor === c ? 'on' : ''} onClick={() => setShapeColor(c)}>{c}</button>
+                ))}
+              </div>
+              <div className="row">
+                <button className="btn grow" onClick={() => saveShape('svg')}>SVG · vector</button>
+                <button className="btn grow" onClick={() => saveShape('png')}>PNG · 3000px</button>
+              </div>
             </div>
           </section>
         </aside>
