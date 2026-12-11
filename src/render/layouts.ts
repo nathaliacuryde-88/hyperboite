@@ -7,7 +7,7 @@ export interface Layout {
    *  `fit`: when static, only draw whole lockups (the 4:5 post); otherwise the band runs off the edge. */
   band: { topY: number; bottomY: number; startX: number; scale: number; fit?: boolean };
   /** Info blocks. `tops` are the cap-height tops of each block's first line. */
-  text: { x: number; tops: number[]; fontSize: number; lineHeight: number; dotX: number; dotR: number; dotInk?: boolean } | null;
+  text: { x: number; tops: number[]; fontSize: number; lineHeight: number; dotX: number; dotR: number } | null;
   symbol: { x: number; y: number; size: number };
   photo: { x: number; y: number; w: number; h: number; r: number } | null;
 }
@@ -26,12 +26,9 @@ const POST: Layout = {
 // so the two posts join seamlessly in the carousel.
 const CAROUSEL: Layout = {
   ...POST,
-  // Same info blocks as slide 1, so every format carries the full text.
-  // Here they sit on the yellow half of the symbol, so the dots turn black.
-  text: { ...POST.text!, dotInk: true },
+  text: null,
   symbol: { x: POST.symbol.x - 1080, y: POST.symbol.y, size: POST.symbol.size },
-  // Starts where the symbol starts on slide 1, clear of the text column.
-  photo: { x: 566, y: 180, w: 800, h: 1000, r: 120 },
+  photo: { x: 458, y: 174, w: 891, h: 999, r: 120 },
 };
 
 const STORY: Layout = {

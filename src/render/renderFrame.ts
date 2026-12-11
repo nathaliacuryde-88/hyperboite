@@ -81,6 +81,26 @@ function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: F
 export const blockLines = (d: Design) =>
   [d.artist, d.date, d.venue].map((s) => s.replace(/\r/g, '').split('\n'));
 
+/** The bullet before each info block takes the symbol's shape: dot, square or triangle.
+ *  Sizes are matched by area so the three read with the same weight. */
+function drawMarker(ctx: CanvasRenderingContext2D, shape: Design['symbol']['shape'], x: number, y: number, r: number) {
+  ctx.beginPath();
+  if (shape === 'square') {
+    const h = r * 0.886; // same area as the dot
+    ctx.rect(x - h, y - h, h * 2, h * 2);
+  } else if (shape === 'triangle') {
+    const s = r * 2.69; // equilateral, same area as the dot, centred on its centroid
+    const hgt = (s * Math.sqrt(3)) / 2;
+    ctx.moveTo(x, y - (hgt * 2) / 3);
+    ctx.lineTo(x + s / 2, y + hgt / 3);
+    ctx.lineTo(x - s / 2, y + hgt / 3);
+    ctx.closePath();
+  } else {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
 function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: FrameAnim) {
   const T = L.text;
   if (!T) return;
@@ -91,10 +111,8 @@ function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: Fra
     const top = T.tops[i];
     const dot = anim.dot(i);
     if (dot > 0) {
-      ctx.fillStyle = T.dotInk ? INK : ACCENT;
-      ctx.beginPath();
-      ctx.arc(T.dotX, top + cap / 2, T.dotR * dot, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = ACCENT;
+      drawMarker(ctx, d.symbol.shape, T.dotX, top + cap / 2, T.dotR * dot);
     }
     let budget = anim.chars(i);
     ctx.fillStyle = INK;
