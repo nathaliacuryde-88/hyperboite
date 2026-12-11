@@ -61,6 +61,8 @@ export interface Backend {
   /** Live list, newest first. `confirmed` is false for a copy that may be out of date. */
   watch(next: (entries: LibEntry[], confirmed: boolean) => void, error: (message: string) => void): Promise<() => void>;
   save(opts: SaveOptions): Promise<void>;
+  /** Take a version out of the library for everyone. */
+  remove(entry: LibEntry): Promise<void>;
   assetUrl(id: string): string;
   fetchAsset(id: string): Promise<Blob>;
   /** Display names for the entries' `by` ids. */

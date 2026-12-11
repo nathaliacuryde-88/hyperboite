@@ -91,7 +91,52 @@ async function base64(blob: Blob): Promise<string> {
 const createBlob = async (content: string, encoding: 'base64' | 'utf-8') =>
   (await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: JSON.stringify({ content, encoding }) })).sha;
 
-const rawUrl = (sha: string, path: string) =>
+/**
+ * One commit on the library branch: the given file changes plus the updated
+ * list. If someone else changed the library in the meantime, read their list
+ * again and retry. `update` returning null means there is nothing left to do.
+ */
+async function commitChange(
+  message: string,
+  update: (list: unknown[]) => unknown[] | null,
+  files: { path: string; sha: string | null }[],
+  signal?: AbortSignal,
+): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (signal) aborted(signal);
+    const parent = await readHead();
+    const list = parent ? await readIndex(parent) : [];
+    const next = update(list);
+    if (!next) { refresh(); return; }
+    const indexSha = await createBlob(JSON.stringify(next, null, 1), 'utf-8');
+    const baseTree = parent ? (await gh<{ tree: { sha: string } }>(`/git/commits/${parent}`)).tree.sha : undefined;
+    const newTree = await gh<{ sha: string }>('/git/trees', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(baseTree ? { base_tree: baseTree } : {}),
+        tree: [...files, { path: 'index.json', sha: indexSha }].map((t) => ({ ...t, mode: '100644', type: 'blob' })),
+      }),
+    });
+    const commit = await gh<{ sha: string }>('/git/commits', {
+      method: 'POST',
+      body: JSON.stringify({ message, tree: newTree.sha, parents: parent ? [parent] : [] }),
+    });
+    try {
+      if (parent) {
+        await gh(`/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) });
+      } else {
+        await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${BRANCH}`, sha: commit.sha }) });
+      }
+      refresh();
+      return;
+    } catch (e) {
+      if (!(e instanceof HttpError && e.status === 422)) throw e; // 422: the branch moved — retry
+    }
+  }
+  throw new Error('Someone else was changing the library at the same moment. Try again.');
+}
+
+const rawUrl =(sha: string, path: string) =>
   `https://raw.githubusercontent.com/${OWNER}/${REPO}/${sha}/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 export const githubBackend: Backend = {
@@ -169,39 +214,29 @@ export const githubBackend: Backend = {
     };
 
     o.onStatus('Saving…');
-    // One commit holds the files and the updated list. If someone else saved in
-    // the meantime, read their list again and retry.
-    for (let attempt = 0; attempt < 4; attempt++) {
-      aborted(o.signal);
-      const parent = await readHead();
-      const list = parent ? await readIndex(parent) : [];
-      const index = JSON.stringify([record, ...list], null, 1);
-      const indexSha = await createBlob(index, 'utf-8');
-      const baseTree = parent ? (await gh<{ tree: { sha: string } }>(`/git/commits/${parent}`)).tree.sha : undefined;
-      const newTree = await gh<{ sha: string }>('/git/trees', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...(baseTree ? { base_tree: baseTree } : {}),
-          tree: [...tree, { path: 'index.json', sha: indexSha }].map((t) => ({ ...t, mode: '100644', type: 'blob' })),
-        }),
-      });
-      const commit = await gh<{ sha: string }>('/git/commits', {
-        method: 'POST',
-        body: JSON.stringify({ message: `Library: ${o.edition.slice(0, 100)} (${o.format})`, tree: newTree.sha, parents: parent ? [parent] : [] }),
-      });
-      try {
-        if (parent) {
-          await gh(`/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) });
-        } else {
-          await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${BRANCH}`, sha: commit.sha }) });
-        }
-        refresh();
-        return;
-      } catch (e) {
-        if (!(e instanceof HttpError && e.status === 422)) throw e; // 422: the branch moved — retry
-      }
-    }
-    throw new Error('Someone else was saving at the same moment. Try again.');
+    await commitChange(
+      `Library: ${o.edition.slice(0, 100)} (${o.format})`,
+      (list) => [record, ...list],
+      tree,
+      o.signal,
+    );
+  },
+
+  async remove(entry) {
+    if (!store.token) throw new Error('Sign in to the library first.');
+    const paths = [...new Set([
+      ...entry.files.map((f) => f.assetId),
+      entry.thumbId,
+      ...(entry.design.photoAssetId ? [entry.design.photoAssetId] : []),
+    ])];
+    await commitChange(
+      `Library: remove ${entry.edition.slice(0, 100)} (${entry.format})`,
+      (list) => {
+        const rest = list.filter((r) => (r as { id?: unknown })?.id !== entry.id);
+        return rest.length === list.length ? null : rest; // already removed by someone else
+      },
+      paths.map((path) => ({ path, sha: null })),
+    );
   },
 
   assetUrl: (id) => rawUrl(head ?? BRANCH, id),

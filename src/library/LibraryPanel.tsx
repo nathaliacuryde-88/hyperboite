@@ -21,6 +21,22 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
   const [names, setNames] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const canDelete = !access.needsLogin && access.write !== false;
+
+  const remove = async (e: LibEntry) => {
+    setMessage(null);
+    setConfirming(null);
+    setRemoving(e.id);
+    try {
+      await library.remove(e);
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setRemoving(null);
+    }
+  };
 
   // Resolve the names of the people who saved, every time the list changes.
   useEffect(() => {
@@ -91,6 +107,17 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
                   {busy === e.id ? 'Downloading…' : e.files.length > 1 ? `Download ${e.files.length} files` : 'Download'}
                 </button>
                 <button className="btn" onClick={() => onOpen(e)}>Open in editor</button>
+                {canDelete && (confirming === e.id ? (
+                  <div className="lib-confirm">
+                    <span className="small">Delete for everyone?</span>
+                    <button className="btn danger" onClick={() => remove(e)}>Delete</button>
+                    <button className="btn" onClick={() => setConfirming(null)}>Cancel</button>
+                  </div>
+                ) : (
+                  <button className="link lib-delete" disabled={removing === e.id} onClick={() => setConfirming(e.id)}>
+                    {removing === e.id ? 'Deleting…' : 'Delete'}
+                  </button>
+                ))}
               </div>
             </article>
           );

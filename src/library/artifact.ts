@@ -4,7 +4,7 @@ import { aborted, entryRecord, parseEntry, renderVersion, type Backend, type Lib
 
 interface Snap { id: string; data(): Record<string, unknown> | undefined }
 interface QuerySnap { docs: Snap[]; metadata: { fromCache: boolean } }
-interface DocRef { set(d: Record<string, unknown>): Promise<void> }
+interface DocRef { set(d: Record<string, unknown>): Promise<void>; delete(): Promise<void> }
 interface Query { onSnapshot(next: (s: QuerySnap) => void, err?: (e: { code: string }) => void): () => void }
 interface Coll extends Query { doc(id?: string): DocRef; orderBy(f: string, dir?: 'asc' | 'desc'): Query }
 interface Db { collection(path: string): Coll }
@@ -98,6 +98,16 @@ export const artifactBackend: Backend = {
     } catch (e) {
       if ((e as { code?: string })?.code === 'quota_exceeded') throw new Error('The library is full. Ask the owner to remove old versions.');
       throw new Error('You don’t have permission to save to the library. Ask the owner for Contributor access.');
+    }
+  },
+
+  async remove(entry) {
+    const db = await cap<Db>('db');
+    if (!db) throw new Error('The library is not available here.');
+    try {
+      await db.collection('library').doc(entry.id).delete();
+    } catch {
+      throw new Error('You don’t have permission to delete from the library. Ask the owner for Contributor access.');
     }
   },
 

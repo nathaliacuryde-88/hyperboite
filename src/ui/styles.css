@@ -131,6 +131,12 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .lib-info { display: flex; flex-direction: column; gap: 3px; font-size: 12px; overflow-wrap: anywhere; }
 .lib-info strong { font-weight: 400; color: var(--accent); text-transform: uppercase; }
 .lib-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.lib-delete { align-self: flex-start; padding: 4px 0; }
+.lib-delete:hover { color: #fff; }
+.lib-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lib-confirm .small { flex-basis: 100%; }
+.lib-confirm .btn { flex: 1; }
+.btn.danger { background: #fff; color: #000; border-color: #fff; }
 .lib-login { max-width: 420px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
 .lib-login input { width: 100%; background: #000; border: 1px solid var(--line); padding: 8px 10px; outline: none; }
 .lib-login input:focus { border-color: var(--accent); }
