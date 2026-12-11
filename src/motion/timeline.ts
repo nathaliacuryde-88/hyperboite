@@ -47,12 +47,16 @@ export const STATIC: FrameAnim = {
 const TAIL = 0.9;
 const ATTACK = 0.03;
 const FIRST_BEAT = 0.5;
-/** Wordmark bands: one eased move of a whole lockup every ~BAND_EVERY seconds. */
-const BAND_EVERY = 2.5;
-/** Share of each band period spent moving (the rest holds still). */
-const BAND_MOVE = 0.6;
-/** The bottom band follows the top one by this share of a period. */
-const BAND_LAG = 0.12;
+/**
+ * Wordmark bands, measured from the team's reference story (HB_post1_stories):
+ * both bands move together, right to left, 5 lockups per move. A move takes
+ * 4 s on an S-curve (smoothstep), then the bands hold for 0.5 s.
+ */
+const BAND_MOVE = 4;
+const BAND_HOLD = 0.5;
+const BAND_PERIOD = BAND_MOVE + BAND_HOLD;
+const BAND_LOCKUPS = 5;
+const smoothstep = (k: number) => k * k * (3 - 2 * k);
 /** All families have three pieces, so a morph returns home every 3 steps. */
 const CYCLE = 3;
 
@@ -245,22 +249,24 @@ function envAt(list: Env[], t: number): number {
 }
 
 /**
- * Bands march right to left a whole lockup at a time: ease in, glide, ease out,
- * hold. A whole number of moves per loop, so the last frame matches the first.
+ * Bands march right to left in long eased moves, then pause. A whole number of
+ * moves per loop, each a whole number of lockups, so the last frame matches the first.
  */
-function bandShift(t: number, duration: number, lag: number): number {
-  const moves = Math.max(1, Math.round(duration / BAND_EVERY));
-  const u = (t / duration) * moves - lag;
-  const n = Math.floor(u);
-  return -(n + easeInOutCubic(clamp01((u - n) / BAND_MOVE)));
+function bandShift(t: number, duration: number): number {
+  const moves = Math.max(1, Math.round(duration / BAND_PERIOD));
+  const period = duration / moves;
+  // Moves keep the reference's 4 s; a longer period only lengthens the pause.
+  const move = Math.min(BAND_MOVE, Math.max(0.1, period - BAND_HOLD));
+  const n = Math.floor(t / period);
+  return -BAND_LOCKUPS * (n + smoothstep(clamp01((t - n * period) / move)));
 }
 
 export function frameAt(t: number, duration: number, _textLengths: number[], music?: BeatMap | null): FrameAnim {
   const plan = planFor(duration, music);
 
   return {
-    bandTop: bandShift(t, duration, 0),
-    bandBottom: bandShift(t, duration, BAND_LAG),
+    bandTop: bandShift(t, duration),
+    bandBottom: bandShift(t, duration),
     cell: (c) => {
       const tc = t - c.dist * plan.spread;
       const odd = (c.qr + c.qc) % 2 === 1;
