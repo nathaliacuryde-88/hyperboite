@@ -1,0 +1,49 @@
+[
+ {
+  "id": "mxiys1xx-y9o31b",
+  "edition": "JOHANNEX + POL NOT PAUL — Fri,17/04/26",
+  "format": "post",
+  "createdAt": 1796992235514,
+  "by": null,
+  "byName": "nathalia",
+  "files": [
+   {
+    "assetId": "files/2026/mxiys1xx-y9o31b/hyperboite_johannex-pol-not-paul-fri-17-04-26_post_20261211.png",
+    "name": "hyperboite_johannex-pol-not-paul-fri-17-04-26_post_20261211.png",
+    "type": "image/png"
+   }
+  ],
+  "thumbId": "files/2026/mxiys1xx-y9o31b/thumb.jpg",
+  "duration": null,
+  "design": {
+   "artist": "Johannex\nPol Not Paul",
+   "date": "Fri, 17/04/26\n10pm-late",
+   "venue": "Bohne Caffèbar\nHauptstätterstr. 37\nStuttgart",
+   "symbol": {
+    "shape": "circle",
+    "seed": [
+     [
+      null,
+      "qOut",
+      "qOut"
+     ],
+     [
+      "qOut",
+      "qOut",
+      "qOut"
+     ],
+     [
+      "qOut",
+      "qOut",
+      "qOut"
+     ]
+    ]
+   },
+   "photoBW": true,
+   "photoZoom": 1,
+   "photoX": 0,
+   "photoY": 0,
+   "photoAssetId": null
+  }
+ }
+]
