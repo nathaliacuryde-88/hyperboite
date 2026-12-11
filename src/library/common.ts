@@ -205,7 +205,7 @@ export async function renderVersion(o: SaveOptions): Promise<Rendered> {
   if (format === 'reel') {
     o.onStatus('Rendering video…');
     outputs.push({ blob: await renderMp4(format, design, motion, o.onProgress, o.signal), name: `${base}.mp4` });
-    thumbSource = await renderPng('story', design);
+    thumbSource = await renderPng('reel', design);
   } else if (format === 'carousel') {
     o.onStatus('Rendering slides…');
     const s1 = await renderPng('post', design);

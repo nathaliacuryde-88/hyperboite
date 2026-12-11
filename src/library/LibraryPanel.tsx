@@ -109,7 +109,7 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
       )}
       <div className="lib-grid">
         {entries.map((e) => {
-          const fmt = FORMATS.find((f) => f.id === e.format)!;
+          const fmt = FORMATS.find((f) => f.id === e.format) ?? { label: 'Story (PNG)' };
           const who = e.byName || (e.by && names[e.by]) || 'Someone';
           return (
             <article key={e.id} className="lib-card">

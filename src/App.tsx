@@ -143,7 +143,7 @@ export default function App() {
   const openEntry = async (e: LibEntry) => {
     const d = e.design;
     setLibOpen(false);
-    setFormat(e.format);
+    setFormat(e.format === 'story' ? 'reel' : e.format); // stories now live in Reel / Story
     if (e.duration) setMotion((m) => ({ ...m, duration: e.duration! }));
     setEdition(e.edition);
     setDesign((cur) => ({
@@ -349,7 +349,7 @@ export default function App() {
             onPhotoClick={format === 'carousel' ? () => photoInput.current?.click() : undefined}
             showSafe={showSafe}
           />
-          {(format === 'story' || format === 'reel') && (
+          {format === 'reel' && (
             <label className="safe-toggle dim small">
               <input type="checkbox" checked={showSafe} onChange={(e) => setShowSafe(e.target.checked)} />
               Show safe zones

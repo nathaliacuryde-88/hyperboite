@@ -7,7 +7,6 @@ export type Format = 'post' | 'carousel' | 'story' | 'reel';
 export const FORMATS: { id: Format; label: string; w: number; h: number; kind: 'png' | 'mp4' }[] = [
   { id: 'post', label: 'Post 4:5', w: 1080, h: 1350, kind: 'png' },
   { id: 'carousel', label: 'Carousel 2', w: 1080, h: 1350, kind: 'png' },
-  { id: 'story', label: 'Story', w: 1080, h: 1920, kind: 'png' },
   { id: 'reel', label: 'Reel / Story ▶', w: 1080, h: 1920, kind: 'mp4' },
 ];
 

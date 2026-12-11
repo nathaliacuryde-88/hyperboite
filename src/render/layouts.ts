@@ -1,3 +1,4 @@
+import { LOCKUP_HEIGHT } from '../brand/wordmark';
 import type { Format } from '../state';
 
 export interface Layout {
@@ -56,21 +57,30 @@ const STORY: Layout = {
 };
 
 /**
- * Reel: Instagram lays the caption, username and audio over the bottom ~420px
- * and its buttons down the right edge. The story layout, scaled to 90% and moved
- * up, keeps all the text above that (the venue ends at y ≈ 1476). The bands keep
- * their size and the symbol still bleeds off the right edge.
+ * Reel / Story — one layout for both, safe in each:
+ *   story: Instagram covers the top and bottom ~250px (profile bar, reply bar);
+ *   reel:  it covers the bottom ~420px (caption, username, audio) and the right
+ *          ~120px (buttons).
+ * The reference story layout is scaled to 88% (stripes keep their size), the top
+ * stripe sits right below the 250px line, and the symbol + text block is centred
+ * exactly between the two stripes, which keeps all the text above y = 1500.
  */
 const REEL: Layout = (() => {
-  const k = 0.9;
-  const top = 225;
-  const y = (v: number) => top + (v - STORY.band.topY) * k;
+  const k = 0.88;
+  const bandTop = 250;
+  const bandH = LOCKUP_HEIGHT * STORY.band.scale;
+  const bandBottom = bandTop + (STORY.band.bottomY - STORY.band.topY) * k;
+  // The block's ink in the story layout: symbol top to the venue's last descender.
+  const blockTop = STORY.symbol.y;
+  const blockBottom = 1671;
+  const mid = (bandTop + bandH + bandBottom) / 2;
+  const y = (v: number) => mid + (v - (blockTop + blockBottom) / 2) * k;
   const T = STORY.text!;
   const S = STORY.symbol;
   const size = S.size * k;
   return {
     ...STORY,
-    band: { ...STORY.band, topY: top, bottomY: y(STORY.band.bottomY) },
+    band: { ...STORY.band, topY: bandTop, bottomY: bandBottom },
     text: {
       ...T,
       tops: T.tops.map(y),
@@ -82,13 +92,14 @@ const REEL: Layout = (() => {
     },
     // Keep the mirror line where it is in the story (6px inside the right edge).
     symbol: { x: S.x + S.size / 2 - size / 2, y: y(S.y), size },
-    safe: { top: 220, bottom: 420, right: 120, label: 'Reel: caption, buttons' },
+    safe: { top: 250, bottom: 420, right: 120, label: 'Story + reel: profile bar, caption, buttons' },
   };
 })();
 
 export const LAYOUTS: Record<Format, Layout> = {
   post: POST,
   carousel: CAROUSEL,
-  story: STORY,
+  // Older library entries may still be stories: they use the Reel / Story layout.
+  story: REEL,
   reel: REEL,
 };
