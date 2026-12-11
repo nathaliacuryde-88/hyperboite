@@ -220,7 +220,8 @@ export async function renderVersion(o: SaveOptions): Promise<Rendered> {
   return {
     outputs,
     thumb: await thumbnail(thumbSource),
-    photo: design.photo && format === 'carousel' ? await photoBlob(design.photo.original) : null,
+    // Keep the uploaded photo with every version (it shows on carousel slide 2), so reopening restores it.
+    photo: design.photo ? await photoBlob(design.photo.original) : null,
   };
 }
 

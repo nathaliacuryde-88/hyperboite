@@ -1,3 +1,4 @@
+import { loadDraft, loadPhoto as loadDraftPhoto, saveDraft, savePhoto as saveDraftPhoto } from './draft';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MONOGRAM_PATH, MONOGRAM_VIEWBOX } from './brand/wordmark';
 import { decodeAudio, prepareAudio } from './export/audio';
@@ -36,10 +37,18 @@ function toBW(img: HTMLImageElement): HTMLCanvasElement {
   return c;
 }
 
+const initialDraft = loadDraft();
+const initialFormat: Format = (() => {
+  const f = initialDraft?.format === 'story' ? 'reel' : initialDraft?.format;
+  return FORMATS.some((x) => x.id === f) ? f! : 'post';
+})();
+
 export default function App() {
-  const [format, setFormat] = useState<Format>('post');
-  const [design, setDesign] = useState<Design>(DEFAULT_DESIGN);
-  const [motion, setMotion] = useState<MotionSettings>(DEFAULT_MOTION);
+  const [format, setFormat] = useState<Format>(initialFormat);
+  const [design, setDesign] = useState<Design>(() =>
+    initialDraft ? { ...DEFAULT_DESIGN, ...initialDraft.design, photo: null } : DEFAULT_DESIGN);
+  const [motion, setMotion] = useState<MotionSettings>(() =>
+    initialDraft?.duration ? { ...DEFAULT_MOTION, duration: initialDraft.duration } : DEFAULT_MOTION);
   const [playing, setPlaying] = useState(true);
   const [time, setTime] = useState(0);
   const [showSafe, setShowSafe] = useState(false);
@@ -79,7 +88,7 @@ export default function App() {
   const [entries, setEntries] = useState<LibEntry[]>([]);
   const [libStatus, setLibStatus] = useState<'loading' | 'ready' | 'stale' | 'error'>('loading');
   const [libError, setLibError] = useState<string | null>(null);
-  const [edition, setEdition] = useState('');
+  const [edition, setEdition] = useState(initialDraft?.edition ?? '');
   const [saved, setSaved] = useState<string | null>(null);
   useEffect(() => { library.access().then(setLib); }, []);
   useEffect(() => {
@@ -119,6 +128,34 @@ export default function App() {
     }, 250);
     return () => { cancelled = true; clearTimeout(id); };
   }, [motion.audio, motion.audioOffset, motion.duration]);
+
+  // ── Draft: keep the working state in this browser so a reload comes back to it ──
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const { photo: _photo, ...rest } = design;
+      saveDraft({ format, duration: motion.duration, edition, design: rest });
+    }, 300);
+    return () => clearTimeout(id);
+  }, [design, format, motion.duration, edition]);
+  const photoRestored = useRef(false);
+  useEffect(() => {
+    loadDraftPhoto().then((blob) => {
+      if (blob && !photoRestored.current) {
+        const img = new Image();
+        img.onload = () => {
+          setDesign((d) => (d.photo ? d : { ...d, photo: { original: img, source: d.photoBW ? toBW(img) : img } }));
+        };
+        img.src = URL.createObjectURL(blob);
+      }
+      photoRestored.current = true;
+    });
+  }, []);
+  const photoSrc = design.photo?.original.src ?? null;
+  useEffect(() => {
+    if (!photoRestored.current) return; // don't wipe the stored photo before it has been restored
+    if (!photoSrc) { saveDraftPhoto(null); return; }
+    fetch(photoSrc).then((r) => r.blob()).then(saveDraftPhoto).catch(() => {});
+  }, [photoSrc]);
 
   const set = useCallback(<K extends keyof Design>(key: K, value: Design[K]) => setDesign((d) => ({ ...d, [key]: value })), []);
   const setSymbol = useCallback((symbol: Design['symbol']) => setDesign((d) => ({ ...d, symbol })), []);
