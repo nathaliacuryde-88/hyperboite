@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { download } from '../export/download';
+import { shapePng, shapeSvg, type ShapeColor } from '../export/shape';
 import { styleText } from '../render/renderFrame';
 import { FORMATS } from '../state';
 import { library, type LibEntry, type LibraryAccess } from './library';
@@ -22,6 +23,19 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [shapeColor, setShapeColor] = useState<ShapeColor>('yellow');
+
+  /** The version's symbol on its own, built from its saved design (works for every saved version). */
+  const saveShape = async (e: LibEntry, kind: 'svg' | 'png') => {
+    setMessage(null);
+    try {
+      const blob = kind === 'svg' ? shapeSvg(e.design.symbol, shapeColor) : await shapePng(e.design.symbol, shapeColor);
+      const base = (e.files[0]?.name ?? 'hyperboite').replace(/(_\d)?\.[a-z0-9]+$/i, '');
+      await download(blob, `${base}_symbol-${shapeColor}.${kind}`);
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
+  };
   const [removing, setRemoving] = useState<string | null>(null);
   const canDelete = !access.needsLogin && access.write !== false;
 
@@ -75,6 +89,12 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
           <p className="dim small">The versions the team chose for each edition. Download them, or open one to edit it.</p>
         </div>
         <div className="row">
+          <div className="seg lib-shape-color" title="Colour of the shape downloads">
+            <span className="dim small">Shape</span>
+            {(['yellow', 'black'] as const).map((c) => (
+              <button key={c} className={shapeColor === c ? 'on' : ''} onClick={() => setShapeColor(c)}>{c}</button>
+            ))}
+          </div>
           {access.needsLogin === false && library.logout && <button className="link" onClick={onLogout}>Sign out</button>}
           <button className="btn" onClick={onClose}>Close</button>
         </div>
@@ -106,6 +126,10 @@ export function LibraryPanel({ access, onLogin, onLogout, entries, status, error
                 <button className="btn primary" disabled={busy === e.id} onClick={() => save(e)}>
                   {busy === e.id ? 'Downloading…' : e.files.length > 1 ? `Download ${e.files.length} files` : 'Download'}
                 </button>
+                <div className="row lib-shape">
+                  <button className="btn grow" onClick={() => saveShape(e, 'svg')}>Shape SVG</button>
+                  <button className="btn grow" onClick={() => saveShape(e, 'png')}>Shape PNG</button>
+                </div>
                 <button className="btn" onClick={() => onOpen(e)}>Open in editor</button>
                 {canDelete && (confirming === e.id ? (
                   <div className="lib-confirm">

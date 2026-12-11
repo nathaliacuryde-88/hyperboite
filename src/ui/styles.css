@@ -137,6 +137,9 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .lib-info strong { font-weight: 400; color: var(--accent); text-transform: uppercase; }
 .lib-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 .lib-delete { align-self: flex-start; padding: 4px 0; }
+.lib-shape { gap: 6px; }
+.lib-shape-color { display: flex; align-items: center; gap: 0; }
+.lib-shape-color .small { margin-right: 8px; }
 .lib-delete:hover { color: #fff; }
 .lib-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lib-confirm .small { flex-basis: 100%; }
