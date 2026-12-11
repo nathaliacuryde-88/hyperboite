@@ -7,6 +7,7 @@ import { download, fileName } from './export/download';
 import { checkMp4Support, renderMp4, type Mp4Support } from './export/mp4';
 import { exportPng } from './export/png';
 import { shapePng, shapeSvg, type ShapeColor } from './export/shape';
+import { logoPng, logoSvg, type LogoStyle } from './export/logo';
 import { DEFAULT_DESIGN, DEFAULT_MOTION, FORMATS, type Design, type Format, type MotionSettings, type Photo } from './state';
 import { GridEditor } from './symbol/GridEditor';
 import { cloneSeed, cycleCell, generate, STARTERS, type ShapeType } from './symbol/shapes';
@@ -42,6 +43,16 @@ export default function App() {
   const [time, setTime] = useState(0);
   const [showSafe, setShowSafe] = useState(false);
   const [shapeColor, setShapeColor] = useState<ShapeColor>('yellow');
+  const [logoStyle, setLogoStyle] = useState<LogoStyle>('black');
+  const saveLogo = async (kind: 'svg' | 'png') => {
+    setMessage(null);
+    try {
+      const blob = kind === 'svg' ? logoSvg(logoStyle) : await logoPng(logoStyle);
+      await download(blob, fileName(`logo-HB-${logoStyle === 'tile' ? 'black-on-yellow' : logoStyle}`, kind));
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
   const saveShape = async (kind: 'svg' | 'png') => {
     setMessage(null);
     try {
@@ -435,6 +446,18 @@ export default function App() {
                 </div>
               )}
               {message && <p className="warn">{message}</p>}
+            </div>
+            <div className="field">
+              <span>HB logo <em className="muted">— the official lettering</em></span>
+              <div className="seg">
+                {([['black', 'Black'], ['yellow', 'Yellow'], ['tile', 'On yellow']] as const).map(([id, label]) => (
+                  <button key={id} className={logoStyle === id ? 'on' : ''} onClick={() => setLogoStyle(id)}>{label}</button>
+                ))}
+              </div>
+              <div className="row">
+                <button className="btn grow" onClick={() => saveLogo('svg')}>SVG · vector</button>
+                <button className="btn grow" onClick={() => saveLogo('png')}>PNG · 3000px</button>
+              </div>
             </div>
           </section>
         </aside>

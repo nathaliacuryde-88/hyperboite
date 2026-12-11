@@ -39,7 +39,7 @@ const CAROUSEL: Layout = {
   ...POST,
   text: null,
   symbol: { x: POST.symbol.x - 1080, y: POST.symbol.y, size: POST.symbol.size },
-  photo: { x: 458, y: 174, w: 891, h: 999, r: 120 },
+  photo: { x: 458, y: 174, w: 891, h: 999, r: 225.38 },
 };
 
 // Measured from the team's reference story (HB_post1_stories, 1080 × 1920).
