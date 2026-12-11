@@ -122,7 +122,7 @@ function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: Fra
     const dot = anim.dot(i);
     if (dot > 0) {
       ctx.fillStyle = ACCENT;
-      drawMarker(ctx, d.symbol.shape, T.dotX, top + cap / 2, T.dotR * dot);
+      drawMarker(ctx, d.symbol.shape, T.dotX, T.dotYs?.[i] ?? top + cap / 2, T.dotR * dot);
     }
     let budget = anim.chars(i);
     ctx.fillStyle = INK;
