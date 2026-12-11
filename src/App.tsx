@@ -11,6 +11,9 @@ import { GridEditor } from './symbol/GridEditor';
 import { cloneSeed, cycleCell, generate, STARTERS, type ShapeType } from './symbol/shapes';
 import { SymbolThumb } from './symbol/SymbolThumb';
 import { Preview } from './ui/Preview';
+import { fetchAsset, libraryAccess, saveToLibrary, watchLibrary, type LibEntry, type LibraryAccess } from './library/library';
+import { LibraryPanel } from './library/LibraryPanel';
+import { styleText } from './render/renderFrame';
 
 const SHAPES: ShapeType[] = ['circle', 'square', 'triangle'];
 
@@ -45,6 +48,31 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => { checkMp4Support().then(setSupport); }, []);
+
+  // ── Library (only inside the Claude artifact) ──
+  const [lib, setLib] = useState<LibraryAccess>({ read: false, write: false });
+  const [libOpen, setLibOpen] = useState(false);
+  const [entries, setEntries] = useState<LibEntry[]>([]);
+  const [libStatus, setLibStatus] = useState<'loading' | 'ready' | 'stale' | 'error'>('loading');
+  const [libError, setLibError] = useState<string | null>(null);
+  const [edition, setEdition] = useState('');
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => { libraryAccess().then(setLib); }, []);
+  useEffect(() => {
+    if (!lib.read) return;
+    let unsub = () => {};
+    let live = true;
+    const timer = setTimeout(() => setLibStatus((s) => (s === 'loading' ? 'stale' : s)), 10000);
+    watchLibrary(
+      (list, confirmed) => {
+        setEntries(list);
+        if (confirmed) { clearTimeout(timer); setLibStatus('ready'); }
+        else setLibStatus((s) => (s === 'loading' ? 'ready' : s));
+      },
+      (msg) => { clearTimeout(timer); setLibError(msg); setLibStatus('error'); },
+    ).then((u) => { if (live) unsub = u; else u(); });
+    return () => { live = false; clearTimeout(timer); unsub(); };
+  }, [lib.read]);
 
   // Analyse the beats of the part of the track that goes into the video.
   const [analysing, setAnalysing] = useState(false);
@@ -85,6 +113,55 @@ export default function App() {
       ...d, photoBW: bw,
       photo: d.photo ? { original: d.photo.original, source: bw ? toBW(d.photo.original) : d.photo.original } : null,
     }));
+
+  const openEntry = async (e: LibEntry) => {
+    const d = e.design;
+    setLibOpen(false);
+    setFormat(e.format);
+    if (e.duration) setMotion((m) => ({ ...m, duration: e.duration! }));
+    setEdition(e.edition);
+    setDesign((cur) => ({
+      ...cur,
+      artist: d.artist, date: d.date, venue: d.venue, symbol: d.symbol,
+      photoBW: d.photoBW, photoZoom: d.photoZoom, photoX: d.photoX, photoY: d.photoY,
+      photo: d.photoAssetId ? cur.photo : null,
+    }));
+    if (d.photoAssetId) {
+      try {
+        const img = new Image();
+        img.src = URL.createObjectURL(await fetchAsset(d.photoAssetId));
+        await img.decode();
+        setDesign((cur) => ({ ...cur, photo: { original: img, source: cur.photoBW ? toBW(img) : img } }));
+      } catch {
+        setMessage('The photo of this version could not be loaded.');
+      }
+    }
+  };
+
+  const defaultEdition = () =>
+    [styleText(design.artist, true).split('\n').filter(Boolean).join(' + '), styleText(design.date).split('\n')[0]]
+      .filter(Boolean).join(' — ');
+
+  const doSave = async () => {
+    setMessage(null);
+    setSaved(null);
+    setPlaying(false);
+    setProgress(0);
+    abortRef.current = new AbortController();
+    try {
+      await saveToLibrary({
+        edition: edition.trim() || defaultEdition(),
+        format, design, motion,
+        onStatus: setBusy, onProgress: setProgress, signal: abortRef.current.signal,
+      });
+      setSaved('Saved to the library.');
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setMessage((e as Error).message || String(e));
+    } finally {
+      setBusy(null);
+      abortRef.current = null;
+    }
+  };
 
   // ── Audio ──
   const loadAudio = async (file: File) => {
@@ -139,7 +216,18 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <div className="top-right">
+          {lib.read && (
+            <button className="btn" onClick={() => setLibOpen(true)}>
+              Library{entries.length ? ` (${entries.length})` : ''}
+            </button>
+          )}
+        </div>
       </header>
+      {libOpen && (
+        <LibraryPanel entries={entries} status={libStatus} error={libError}
+          onOpen={openEntry} onClose={() => setLibOpen(false)} />
+      )}
 
       <main className="main">
         <aside className="panel panel-left">
@@ -286,7 +374,17 @@ export default function App() {
                   ? `Export MP4 ${motion.withSound && motion.audio ? 'with sound' : 'without sound'}`
                   : format === 'carousel' ? 'Export slides 1 + 2 (PNG)' : 'Export PNG')}
               </button>
-              {busy && fmt.kind === 'mp4' && (
+              {lib.read && lib.write !== false && (
+                <div className="lib-save">
+                  <label className="field">
+                    <span>Edition</span>
+                    <input value={edition} placeholder={defaultEdition()} onChange={(e) => setEdition(e.target.value)} />
+                  </label>
+                  <button className="btn export-btn" disabled={!!busy} onClick={doSave}>Save to library</button>
+                  {saved && <p className="ok small">{saved} <button className="link" onClick={() => setLibOpen(true)}>Open library</button></p>}
+                </div>
+              )}
+              {busy && (fmt.kind === 'mp4' || progress > 0) && (
                 <div className="progress">
                   <div style={{ width: `${Math.round(progress * 100)}%` }} />
                   <button className="link" onClick={() => abortRef.current?.abort()}>cancel</button>

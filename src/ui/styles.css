@@ -115,3 +115,19 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 .export-btn { width: 100%; }
 .beat-status { color: var(--dim); }
 .beat-status.on { color: var(--accent); }
+
+/* Library */
+.top-right { justify-self: end; display: flex; gap: 8px; }
+.lib-save { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lib-save input { width: 100%; background: #000; border: 1px solid var(--line); padding: 8px 10px; outline: none; }
+.lib-save input:focus { border-color: var(--accent); }
+.ok { margin: 0; color: var(--accent); }
+.lib-overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.94); overflow-y: auto; padding: 28px 32px 48px; }
+.lib-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 20px; }
+.lib-head h2 { margin: 0 0 6px; font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+.lib-card { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); padding: 12px; background: var(--panel); }
+.lib-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; background: var(--grey); display: block; }
+.lib-info { display: flex; flex-direction: column; gap: 3px; font-size: 12px; overflow-wrap: anywhere; }
+.lib-info strong { font-weight: 400; color: var(--accent); text-transform: uppercase; }
+.lib-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }

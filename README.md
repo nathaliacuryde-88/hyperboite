@@ -6,6 +6,20 @@ a grey canvas, the HYPER BOÎTE wordmark band at the top and bottom, three info 
 
 It replaces the earlier Figma Make "shape generator" (kept as `Create shape generator.zip` for reference).
 
+## Library (Claude artifact only)
+
+Inside the Claude artifact the tool has a shared **Library**:
+- **Save:** in the Export panel, type the edition name (it defaults to line-up + date) and click **Save to library**. The tool renders the files (PNG, both carousel slides, or the MP4) and stores them with the design.
+- **Use:** **Library** (top right) lists every saved version, newest first, with who saved it and when. Anyone with access can **Download** the files straight from there, or **Open in editor** to reload the version.
+- **Who can save:** people the artifact is shared with as **Contributor** or above. Viewers can see and download.
+- It uses the artifact's shared storage, so it doesn't exist on the GitHub Pages copy.
+
+## Text style
+
+- The line-up is always set in capitals.
+- No space follows a comma or a full stop (monospace). For example, "Fri, 17/04/26" becomes "Fri,17/04/26".
+- The marker before each block follows the symbol: a dot, a square, or a triangle pointing at the text.
+
 ## Website
 
 The tool is live at **https://nathaliacuryde-88.github.io/hyperboite/**.

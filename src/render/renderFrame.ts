@@ -83,8 +83,15 @@ function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: F
   ctx.restore();
 }
 
+/** House style for the info text: the line-up always in capitals, and — the font
+ *  being monospaced — no space after a comma or a full stop. */
+export const styleText = (s: string, caps = false) => {
+  const t = s.replace(/\r/g, '').replace(/([,.])[ \t]+/g, '$1');
+  return caps ? t.toUpperCase() : t;
+};
+
 export const blockLines = (d: Design) =>
-  [d.artist, d.date, d.venue].map((s) => s.replace(/\r/g, '').split('\n'));
+  [d.artist, d.date, d.venue].map((s, i) => styleText(s, i === 0).split('\n'));
 
 /** The bullet before each info block takes the symbol's shape: dot, square or triangle.
  *  Sizes are matched by area so the three read with the same weight. */
@@ -94,11 +101,12 @@ function drawMarker(ctx: CanvasRenderingContext2D, shape: Design['symbol']['shap
     const h = r * 0.886; // same area as the dot
     ctx.rect(x - h, y - h, h * 2, h * 2);
   } else if (shape === 'triangle') {
-    const s = r * 2.69; // equilateral, same area as the dot, centred on its centroid
+    // Equilateral, same area as the dot, centred on its centroid; the tip points at the text.
+    const s = r * 2.69;
     const hgt = (s * Math.sqrt(3)) / 2;
-    ctx.moveTo(x, y - (hgt * 2) / 3);
-    ctx.lineTo(x + s / 2, y + hgt / 3);
-    ctx.lineTo(x - s / 2, y + hgt / 3);
+    ctx.moveTo(x + (hgt * 2) / 3, y);
+    ctx.lineTo(x - hgt / 3, y + s / 2);
+    ctx.lineTo(x - hgt / 3, y - s / 2);
     ctx.closePath();
   } else {
     ctx.arc(x, y, r, 0, Math.PI * 2);
