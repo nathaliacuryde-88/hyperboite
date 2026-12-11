@@ -1,1 +1,49 @@
-[]
+[
+ {
+  "id": "mxj1aggt-x3jsh7",
+  "edition": "HB 18/12",
+  "format": "post",
+  "createdAt": 1796996453957,
+  "by": null,
+  "byName": "nathalia",
+  "files": [
+   {
+    "assetId": "files/2026/mxj1aggt-x3jsh7/hyperboite_hb-18-12_post_20261211.png",
+    "name": "hyperboite_hb-18-12_post_20261211.png",
+    "type": "image/png"
+   }
+  ],
+  "thumbId": "files/2026/mxj1aggt-x3jsh7/thumb.jpg",
+  "duration": null,
+  "design": {
+   "artist": "Johannex\nPOL NOT PAUL",
+   "date": "Fri, 17/04/26\n10pm-late",
+   "venue": "Bohne Caffèbar\nHauptstätterstr. 37\nStuttgart",
+   "symbol": {
+    "shape": "triangle",
+    "seed": [
+     [
+      "tOut",
+      "tOut",
+      "tIn"
+     ],
+     [
+      "tIn",
+      "tIn",
+      "tIn"
+     ],
+     [
+      "tIn",
+      "tIn",
+      "tIn"
+     ]
+    ]
+   },
+   "photoBW": true,
+   "photoZoom": 1,
+   "photoX": 0,
+   "photoY": 0,
+   "photoAssetId": null
+  }
+ }
+]
