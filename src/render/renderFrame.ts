@@ -91,7 +91,7 @@ function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: Fra
     const top = T.tops[i];
     const dot = anim.dot(i);
     if (dot > 0) {
-      ctx.fillStyle = ACCENT;
+      ctx.fillStyle = T.dotInk ? INK : ACCENT;
       ctx.beginPath();
       ctx.arc(T.dotX, top + cap / 2, T.dotR * dot, 0, Math.PI * 2);
       ctx.fill();
