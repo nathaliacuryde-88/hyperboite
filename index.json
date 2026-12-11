@@ -1,5 +1,57 @@
 [
  {
+  "id": "mxj2jqb4-9ockr8",
+  "edition": "Johannex + POL NOT PAUL — Fri,17/04/26",
+  "format": "carousel",
+  "createdAt": 1796998569688,
+  "by": null,
+  "byName": "nathalia",
+  "files": [
+   {
+    "assetId": "files/2026/mxj2jqb4-9ockr8/hyperboite_johannex-pol-not-paul-fri-17-04-26_carousel_20261211_1.png",
+    "name": "hyperboite_johannex-pol-not-paul-fri-17-04-26_carousel_20261211_1.png",
+    "type": "image/png"
+   },
+   {
+    "assetId": "files/2026/mxj2jqb4-9ockr8/hyperboite_johannex-pol-not-paul-fri-17-04-26_carousel_20261211_2.png",
+    "name": "hyperboite_johannex-pol-not-paul-fri-17-04-26_carousel_20261211_2.png",
+    "type": "image/png"
+   }
+  ],
+  "thumbId": "files/2026/mxj2jqb4-9ockr8/thumb.jpg",
+  "duration": null,
+  "design": {
+   "artist": "Johannex\nPOL NOT PAUL",
+   "date": "Fri, 17/04/26\n10pm-late",
+   "venue": "Bohne Caffèbar\nHauptstätterstr. 37\nStuttgart",
+   "symbol": {
+    "shape": "triangle",
+    "seed": [
+     [
+      null,
+      "tIn",
+      "tIn"
+     ],
+     [
+      "tIn",
+      null,
+      "tIn"
+     ],
+     [
+      "tIn",
+      "tIn",
+      "tIn"
+     ]
+    ]
+   },
+   "photoBW": true,
+   "photoZoom": 1,
+   "photoX": 0,
+   "photoY": 0,
+   "photoAssetId": "files/2026/mxj2jqb4-9ockr8/photo.jpg"
+  }
+ },
+ {
   "id": "mxj1aggt-x3jsh7",
   "edition": "HB 18/12",
   "format": "post",
