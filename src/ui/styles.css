@@ -99,7 +99,12 @@ input[type='range'] { accent-color: var(--accent); width: 100%; }
 /* Stage */
 .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; min-width: 0; }
 .preview-frame { height: min(100%, calc(100vh - 250px)); max-width: 100%; box-shadow: 0 0 0 1px var(--line); }
+.preview-frame { position: relative; }
 .preview-frame canvas { width: 100%; height: 100%; display: block; }
+.safe { position: absolute; inset: 0; pointer-events: none; }
+.safe div { position: absolute; background: rgba(255, 0, 90, 0.28); outline: 1px dashed rgba(255, 0, 90, 0.9); }
+.safe span { position: absolute; left: 6px; bottom: 4px; font-size: 10px; color: #fff; background: rgba(0,0,0,.6); padding: 2px 5px; }
+.safe-toggle { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .transport { display: flex; gap: 12px; align-items: center; width: min(520px, 100%); }
 .transport input { flex: 1; }
 

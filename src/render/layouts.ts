@@ -9,11 +9,15 @@ export interface Layout {
   /** Info blocks. `tops` are the cap-height tops of each block's first line. */
   text: {
     x: number; tops: number[]; fontSize: number; lineHeight: number; dotX: number; dotR: number;
+    /** Extra space between letters, in px (negative: tighter). */
+    tracking?: number;
     /** Exact centres of the bullets; without it each bullet is centred on its block's cap height. */
     dotYs?: number[];
   } | null;
   symbol: { x: number; y: number; size: number };
   photo: { x: number; y: number; w: number; h: number; r: number } | null;
+  /** Areas Instagram covers with its own interface (px from each edge), shown in the preview. */
+  safe?: { top: number; bottom: number; right: number; label: string };
 }
 
 // Measurements taken from the Figma post frame (Hyper, Hyper_logo3_post1, 191:4554).
@@ -38,19 +42,53 @@ const CAROUSEL: Layout = {
   photo: { x: 458, y: 174, w: 891, h: 999, r: 120 },
 };
 
+// Measured from the team's reference story (HB_post1_stories, 1080 × 1920).
+// Symbol and text sit 22px higher than in the reference so the last line of the
+// venue stays out of the bottom 250px Instagram covers.
 const STORY: Layout = {
   w: 1080, h: 1920,
-  band: { topY: 278, bottomY: 1790, startX: -5, scale: 0.85 },
-  text: { x: 120, tops: [473, 1073, 1560], fontSize: 39, lineHeight: 50, dotX: 72, dotR: 13 },
-  // Same rule as the post: mirror line on the right edge. Centred between the two
-  // wordmark bands (top band ends at 278 + 67.07 × 0.85 ≈ 335; bottom starts at 1790).
-  symbol: { x: 580, y: 563, size: 1000 },
+  band: { topY: 280, bottomY: 1812, startX: -5, scale: 0.85 },
+  text: { x: 121, tops: [452, 1052, 1541], fontSize: 40, lineHeight: 46.5, tracking: -1.4, dotX: 72, dotR: 12, dotYs: [464, 1064, 1552] },
+  // As in the reference: the mirror line sits 6px inside the right edge.
+  symbol: { x: 474, y: 450, size: 1200 },
   photo: null,
+  safe: { top: 250, bottom: 250, right: 0, label: 'Story: profile bar, reply bar' },
 };
+
+/**
+ * Reel: Instagram lays the caption, username and audio over the bottom ~420px
+ * and its buttons down the right edge. The story layout, scaled to 90% and moved
+ * up, keeps all the text above that (the venue ends at y ≈ 1476). The bands keep
+ * their size and the symbol still bleeds off the right edge.
+ */
+const REEL: Layout = (() => {
+  const k = 0.9;
+  const top = 225;
+  const y = (v: number) => top + (v - STORY.band.topY) * k;
+  const T = STORY.text!;
+  const S = STORY.symbol;
+  const size = S.size * k;
+  return {
+    ...STORY,
+    band: { ...STORY.band, topY: top, bottomY: y(STORY.band.bottomY) },
+    text: {
+      ...T,
+      tops: T.tops.map(y),
+      fontSize: T.fontSize * k,
+      lineHeight: T.lineHeight * k,
+      tracking: (T.tracking ?? 0) * k,
+      dotR: T.dotR * k,
+      dotYs: T.dotYs?.map(y),
+    },
+    // Keep the mirror line where it is in the story (6px inside the right edge).
+    symbol: { x: S.x + S.size / 2 - size / 2, y: y(S.y), size },
+    safe: { top: 220, bottom: 420, right: 120, label: 'Reel: caption, buttons' },
+  };
+})();
 
 export const LAYOUTS: Record<Format, Layout> = {
   post: POST,
   carousel: CAROUSEL,
   story: STORY,
-  reel: STORY,
+  reel: REEL,
 };

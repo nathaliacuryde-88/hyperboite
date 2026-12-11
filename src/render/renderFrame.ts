@@ -111,6 +111,15 @@ function drawMarker(ctx: CanvasRenderingContext2D, shape: Design['symbol']['shap
   ctx.fill();
 }
 
+/** Draw one line; with tracking, letter by letter (canvas letterSpacing is not in every browser). */
+function drawLine(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, tracking: number) {
+  if (!tracking) { ctx.fillText(s, x, y); return; }
+  for (const ch of s) {
+    ctx.fillText(ch, x, y);
+    x += ctx.measureText(ch).width + tracking;
+  }
+}
+
 function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: FrameAnim) {
   const T = L.text;
   if (!T) return;
@@ -130,7 +139,7 @@ function drawText(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: Fra
       if (budget <= 0) return;
       const shown = budget >= line.length ? line : line.slice(0, Math.floor(budget));
       budget -= line.length + 1;
-      ctx.fillText(shown, T.x, top + cap + li * T.lineHeight);
+      drawLine(ctx, shown, T.x, top + cap + li * T.lineHeight, T.tracking ?? 0);
     });
   });
 }

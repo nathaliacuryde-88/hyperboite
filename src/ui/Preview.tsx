@@ -12,10 +12,12 @@ interface Props {
   time: number;
   onTime: (t: number) => void;
   onPhotoClick?: () => void;
+  /** Shade the areas Instagram covers (never part of the exports). */
+  showSafe?: boolean;
 }
 
 /** Live preview. Uses the exact same renderer as the exports. */
-export function Preview({ format, design, motion, playing, time, onTime, onPhotoClick }: Props) {
+export function Preview({ format, design, motion, playing, time, onTime, onPhotoClick, showSafe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const L = LAYOUTS[format];
   const animated = format === 'reel';
@@ -97,6 +99,19 @@ export function Preview({ format, design, motion, playing, time, onTime, onPhoto
           if (x >= P.x && y >= P.y && y <= P.y + P.h) onPhotoClick();
         }}
       />
+      {showSafe && L.safe && (
+        <div className="safe" aria-hidden>
+          <div style={{ top: 0, left: 0, right: 0, height: `${(L.safe.top / L.h) * 100}%` }} />
+          <div style={{ bottom: 0, left: 0, right: 0, height: `${(L.safe.bottom / L.h) * 100}%` }} />
+          {L.safe.right > 0 && (
+            <div style={{
+              top: `${(L.safe.top / L.h) * 100}%`, bottom: `${(L.safe.bottom / L.h) * 100}%`, right: 0,
+              width: `${(L.safe.right / L.w) * 100}%`,
+            }} />
+          )}
+          <span>{L.safe.label}</span>
+        </div>
+      )}
     </div>
   );
 }

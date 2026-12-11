@@ -39,6 +39,7 @@ export default function App() {
   const [motion, setMotion] = useState<MotionSettings>(DEFAULT_MOTION);
   const [playing, setPlaying] = useState(true);
   const [time, setTime] = useState(0);
+  const [showSafe, setShowSafe] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
@@ -283,7 +284,14 @@ export default function App() {
             time={time}
             onTime={setTime}
             onPhotoClick={format === 'carousel' ? () => photoInput.current?.click() : undefined}
+            showSafe={showSafe}
           />
+          {(format === 'story' || format === 'reel') && (
+            <label className="safe-toggle dim small">
+              <input type="checkbox" checked={showSafe} onChange={(e) => setShowSafe(e.target.checked)} />
+              Show safe zones
+            </label>
+          )}
           {format === 'reel' && (
             <div className="transport">
               <button className="btn" onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
