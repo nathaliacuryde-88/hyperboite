@@ -192,20 +192,6 @@ export default function App() {
             </div>
           )}
           {format === 'carousel' && <p className="dim center">Slide 2 continues the symbol of slide 1 — post both as one carousel.</p>}
-          <div className="export-bar">
-            <button className="btn primary export-btn" disabled={!!busy} onClick={doExport}>
-              {busy ?? (fmt.kind === 'mp4'
-                ? `Export MP4 ${motion.withSound && motion.audio ? 'with sound' : 'without sound'}`
-                : format === 'carousel' ? 'Export slides 1 + 2 (PNG)' : 'Export PNG')}
-            </button>
-            {busy && fmt.kind === 'mp4' && (
-              <div className="progress">
-                <div style={{ width: `${Math.round(progress * 100)}%` }} />
-                <button className="link" onClick={() => abortRef.current?.abort()}>cancel</button>
-              </div>
-            )}
-            {message && <p className="warn">{message}</p>}
-          </div>
         </div>
 
         <aside className="panel panel-right">
@@ -294,6 +280,20 @@ export default function App() {
               </>
             )}
             {fmt.kind === 'png' && <p className="dim small">Exports at {fmt.w}×{fmt.h}px — ready for Instagram.</p>}
+            <div className="export-bar">
+              <button className="btn primary export-btn" disabled={!!busy} onClick={doExport}>
+                {busy ?? (fmt.kind === 'mp4'
+                  ? `Export MP4 ${motion.withSound && motion.audio ? 'with sound' : 'without sound'}`
+                  : format === 'carousel' ? 'Export slides 1 + 2 (PNG)' : 'Export PNG')}
+              </button>
+              {busy && fmt.kind === 'mp4' && (
+                <div className="progress">
+                  <div style={{ width: `${Math.round(progress * 100)}%` }} />
+                  <button className="link" onClick={() => abortRef.current?.abort()}>cancel</button>
+                </div>
+              )}
+              {message && <p className="warn">{message}</p>}
+            </div>
           </section>
         </aside>
       </main>
