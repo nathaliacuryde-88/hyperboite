@@ -1,6 +1,7 @@
 // "Motion accelerated" — the Concept 01 animation, as a pure function of time.
-// Frame 0 and the last frame are identical (no symbol, no text, bands at the
-// same offset), so the video loops seamlessly as a Reel or Story.
+// An endless loop: the first and last frames are both the finished design (the
+// designed symbol, all the text, the bands a whole lockup further on), so a Reel
+// or Story repeats with no visible start or end.
 //
 // The static symbol stays simple; the motion travels through richer states of
 // the same shape family and always comes back to the designed symbol:
@@ -11,7 +12,7 @@
 // Every move travels as a wave from the mirror line outwards.
 import { energyAt, type BeatMap } from '../export/beats';
 import type { Cell } from '../symbol/shapes';
-import { clamp01, easeInExpo, easeInOutCubic, easeOutBack, easeOutExpo, progress } from './easing';
+import { clamp01, easeInOutCubic, progress } from './easing';
 
 export interface CellAnim {
   /** Morph position along the shape family's cycle (0 = the designed piece; may be fractional). */
@@ -25,7 +26,7 @@ export interface CellAnim {
 }
 
 export interface FrameAnim {
-  /** Horizontal shift of the top / bottom wordmark bands, in lockup pitches. */
+  /** Horizontal shift of the top / bottom wordmark bands, in lockup pitches (negative: towards the left). */
   bandTop: number;
   bandBottom: number;
   cell: (c: Cell) => CellAnim;
@@ -42,19 +43,25 @@ export const STATIC: FrameAnim = {
   dot: () => 1,
 };
 
-const OUTRO = 0.9;
-const CHARS_PER_SEC = 38;
+/** Room at the end of the loop for the symbol to arrive back on its design. */
+const TAIL = 0.9;
 const ATTACK = 0.03;
-const FIRST_BEAT = 1.8;
+const FIRST_BEAT = 0.5;
+/** Wordmark bands: one eased move of a whole lockup every ~BAND_EVERY seconds. */
+const BAND_EVERY = 2.5;
+/** Share of each band period spent moving (the rest holds still). */
+const BAND_MOVE = 0.6;
+/** The bottom band follows the top one by this share of a period. */
+const BAND_LAG = 0.12;
 /** All families have three pieces, so a morph returns home every 3 steps. */
 const CYCLE = 3;
 
 /** Beat times of the fixed accelerating rhythm (used when there is no music). */
 export function beats(duration: number): number[] {
   const out: number[] = [];
-  let t = 2.3;
+  let t = 0.9;
   let gap = 1.0;
-  while (t < duration - OUTRO - 0.5) {
+  while (t < duration - TAIL - 0.5) {
     out.push(t);
     t += gap;
     gap = Math.max(0.26, gap * 0.82);
@@ -80,7 +87,7 @@ interface Plan {
 }
 
 /** When the symbol starts settling back to its designed state. */
-const settleAt = (duration: number) => duration - OUTRO - 0.9;
+const settleAt = (duration: number) => duration - TAIL - 0.9;
 
 /** Return steps that bring each group back to a multiple of the cycle (the shortest way). */
 function home(n: number) {
@@ -237,15 +244,23 @@ function envAt(list: Env[], t: number): number {
   return v;
 }
 
-export function frameAt(t: number, duration: number, textLengths: number[], music?: BeatMap | null): FrameAnim {
-  const loops = Math.max(1, Math.round(duration / 5));
-  const band = (t / duration) * loops;
-  const outroStart = duration - OUTRO;
+/**
+ * Bands march right to left a whole lockup at a time: ease in, glide, ease out,
+ * hold. A whole number of moves per loop, so the last frame matches the first.
+ */
+function bandShift(t: number, duration: number, lag: number): number {
+  const moves = Math.max(1, Math.round(duration / BAND_EVERY));
+  const u = (t / duration) * moves - lag;
+  const n = Math.floor(u);
+  return -(n + easeInOutCubic(clamp01((u - n) / BAND_MOVE)));
+}
+
+export function frameAt(t: number, duration: number, _textLengths: number[], music?: BeatMap | null): FrameAnim {
   const plan = planFor(duration, music);
 
   return {
-    bandTop: band,
-    bandBottom: -band,
+    bandTop: bandShift(t, duration, 0),
+    bandBottom: bandShift(t, duration, BAND_LAG),
     cell: (c) => {
       const tc = t - c.dist * plan.spread;
       const odd = (c.qr + c.qc) % 2 === 1;
@@ -259,8 +274,8 @@ export function frameAt(t: number, duration: number, textLengths: number[], musi
         step += (odd ? s.dB : s.dA) * k;
       }
 
-      // Build-in from the mirror lines outwards; small hits on the beat.
-      let scale = easeOutExpo(progress(t, 0.25 + c.dist * 0.9, 0.55));
+      // Small hits on the beat.
+      let scale = 1;
       for (const p of plan.pulses) {
         const local = tc - p.time;
         if (local < -ATTACK) break;
@@ -269,21 +284,11 @@ export function frameAt(t: number, duration: number, textLengths: number[], musi
       }
       // Less: the odd cells of the checkerboard thin out.
       if (odd) scale *= 1 - 0.85 * envAt(plan.thin, tc);
-      // Outro: outer pieces leave first.
-      scale *= 1 - easeInExpo(progress(t, outroStart + (1 - c.dist) * 0.35, 0.45));
 
       return { step, scale, invert: envAt(plan.invert, tc), bloom: envAt(plan.bloom, tc) };
     },
-    chars: (i) => {
-      const start = 0.7 + i * 0.3;
-      const typed = Math.max(0, (t - start) * CHARS_PER_SEC);
-      const erased = Math.max(0, (t - outroStart) * CHARS_PER_SEC * 1.6);
-      return Math.max(0, Math.min(textLengths[i] ?? 0, typed) - erased);
-    },
-    dot: (i) => {
-      const s = easeOutBack(progress(t, 0.6 + i * 0.3, 0.35));
-      const out = 1 - progress(t, outroStart + 0.3, 0.3);
-      return Math.max(0, s * out);
-    },
+    // The text stays in place for the whole loop.
+    chars: () => Infinity,
+    dot: () => 1,
   };
 }

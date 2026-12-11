@@ -35,8 +35,9 @@ const STORY: Layout = {
   w: 1080, h: 1920,
   band: { topY: 278, bottomY: 1790, startX: -5, scale: 0.85 },
   text: { x: 120, tops: [473, 1073, 1560], fontSize: 39, lineHeight: 50, dotX: 72, dotR: 13 },
-  // Same rule as the post: mirror line at x = 1066, centred between the bands.
-  symbol: { x: 566, y: 460, size: 1000 },
+  // Same rule as the post: mirror line at x = 1066. Centred between the two
+  // wordmark bands (top band ends at 278 + 67.07 × 0.85 ≈ 335; bottom starts at 1790).
+  symbol: { x: 566, y: 563, size: 1000 },
   photo: null,
 };
 
