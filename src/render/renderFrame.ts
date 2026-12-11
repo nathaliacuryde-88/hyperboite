@@ -2,7 +2,7 @@ import { ACCENT, INK } from '../brand/colors';
 import { LOCKUP_PATH, LOCKUP_PITCH, LOCKUP_WIDTH } from '../brand/wordmark';
 import { STATIC, type FrameAnim } from '../motion/timeline';
 import type { Design, Format } from '../state';
-import { ALT, piecePath, symbolPieces, SYMBOL_SIZE } from '../symbol/shapes';
+import { cellPath, mainPiece, morphAt, symbolCells, SYMBOL_SIZE } from '../symbol/shapes';
 import { LAYOUTS, type Layout } from './layouts';
 
 export const FONT_FAMILY = '"Fragment Mono", ui-monospace, monospace';
@@ -63,10 +63,14 @@ function drawPhoto(ctx: CanvasRenderingContext2D, L: Layout, d: Design, preview:
 
 function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: FrameAnim) {
   const S = L.symbol;
+  const main = mainPiece(d.symbol);
   const parts: string[] = [];
-  for (const p of symbolPieces(d.symbol)) {
-    const { scale, alt } = anim.piece(p);
-    const path = piecePath(p, alt ? ALT[p.id] : p.id, scale);
+  for (const c of symbolCells(d.symbol)) {
+    const a = anim.cell(c);
+    // Empty cells only show when the symbol blooms (or turns negative).
+    const scale = c.id ? a.scale : a.scale * a.bloom;
+    const { from, to, k } = morphAt(d.symbol.shape, c.id ?? main, a.step);
+    const path = cellPath(c, from, to, k, scale, a.invert * Math.min(1, a.scale * 1.2));
     if (path) parts.push(path);
   }
   if (!parts.length) return;
@@ -74,7 +78,8 @@ function drawSymbol(ctx: CanvasRenderingContext2D, L: Layout, d: Design, anim: F
   ctx.translate(S.x, S.y);
   ctx.scale(S.size / SYMBOL_SIZE, S.size / SYMBOL_SIZE);
   ctx.fillStyle = ACCENT;
-  ctx.fill(new Path2D(parts.join(' ')));
+  // Even-odd: where a negative square overlaps its piece, the piece becomes a hole.
+  ctx.fill(new Path2D(parts.join(' ')), 'evenodd');
   ctx.restore();
 }
 

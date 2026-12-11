@@ -32,9 +32,15 @@ The tool is live at **https://nathaliacuryde-88.github.io/hyperboite/**.
 - **Colour:** yellow `#E8FF3C` only.
 - **Carousel photo:** upload, B&W toggle, zoom and pan.
 - **Reel:** length, plus an audio track (MP3 / WAV / M4A) with a start point. Sound fades out at the end so the loop is clean.
+- **Motion:** the static symbol stays simple. The reel moves it through richer states of the same shape family, then always returns to the designed symbol before the outro:
+  - **Morph:** each piece flows gradually into the next shape of its family, for example quarter circle → disc → inverted quarter.
+  - **Interlace:** a checkerboard of cells morphs the opposite way, so the pattern weaves.
+  - **Negative:** a square grows in each cell and turns the piece into a hole.
+  - **More / less:** empty cells bloom with the main piece, then the symbol thins out.
 - **Beat sync:** with sound on, the tool finds the beat in the chosen part of the track and moves the symbol to it.
   - Pieces pulse on every beat, harder on strong hits and in loud parts.
-  - Pieces flip every 4th beat, or every 2nd in loud parts.
+  - Each beat pushes the morph one step: every beat in loud parts, every 2nd beat in quieter ones.
+  - Every 4 beats the reel moves to the next state (morph → interlace → negative → more → less). A drop cuts straight to the negative.
   - The panel shows the beat count and tempo.
   - With sound off, or with no clear beat, the reel keeps its fixed rhythm.
 

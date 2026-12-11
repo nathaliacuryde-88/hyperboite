@@ -1,16 +1,34 @@
 // "Motion accelerated" — the Concept 01 animation, as a pure function of time.
 // Frame 0 and the last frame are identical (no symbol, no text, bands at the
 // same offset), so the video loops seamlessly as a Reel or Story.
+//
+// The static symbol stays simple; the motion travels through richer states of
+// the same shape family and always comes back to the designed symbol:
+//   morph      pieces flow into the next shape of their family (gradual, not swapped)
+//   interlace  a checkerboard of cells morphs the opposite way, so the pattern weaves
+//   negative   a square grows inside each cell and turns the piece into a hole
+//   more/less  empty cells bloom with the main piece; then the symbol thins out
+// Every move travels as a wave from the mirror line outwards.
 import { energyAt, type BeatMap } from '../export/beats';
-import type { Piece } from '../symbol/shapes';
+import type { Cell } from '../symbol/shapes';
 import { clamp01, easeInExpo, easeInOutCubic, easeOutBack, easeOutExpo, progress } from './easing';
+
+export interface CellAnim {
+  /** Morph position along the shape family's cycle (0 = the designed piece; may be fractional). */
+  step: number;
+  /** Scale around the cell centre. */
+  scale: number;
+  /** 0..1 — positive ↔ negative. */
+  invert: number;
+  /** 0..1 — how far an empty cell has bloomed with the main piece. */
+  bloom: number;
+}
 
 export interface FrameAnim {
   /** Horizontal shift of the top / bottom wordmark bands, in lockup pitches. */
   bandTop: number;
   bandBottom: number;
-  /** Scale of a piece around its cell centre, and whether it shows its alternate piece. */
-  piece: (p: Piece) => { scale: number; alt: boolean };
+  cell: (c: Cell) => CellAnim;
   /** Number of characters visible in info block i. */
   chars: (i: number) => number;
   dot: (i: number) => number;
@@ -19,15 +37,17 @@ export interface FrameAnim {
 export const STATIC: FrameAnim = {
   bandTop: 0,
   bandBottom: 0,
-  piece: () => ({ scale: 1, alt: false }),
+  cell: () => ({ step: 0, scale: 1, invert: 0, bloom: 0 }),
   chars: () => Infinity,
   dot: () => 1,
 };
 
 const OUTRO = 0.9;
 const CHARS_PER_SEC = 38;
-const FLIP = 0.32;
 const ATTACK = 0.03;
+const FIRST_BEAT = 1.8;
+/** All families have three pieces, so a morph returns home every 3 steps. */
+const CYCLE = 3;
 
 /** Beat times of the fixed accelerating rhythm (used when there is no music). */
 export function beats(duration: number): number[] {
@@ -42,110 +62,217 @@ export function beats(duration: number): number[] {
   return out;
 }
 
-interface BeatEvent {
-  time: number;
-  kind: 'pulse' | 'flip';
-  /** How far pieces shrink on a pulse (0..1). */
-  amp: number;
-  /** Length of the pulse / flip in seconds. */
-  len: number;
-}
+/** A morph step: group A (even cells) moves dA steps, group B (odd cells) dB. */
+interface Step { time: number; len: number; dA: number; dB: number }
+/** An envelope: rises over `up`, holds, falls over `down`. */
+interface Env { time: number; up: number; hold: number; down: number }
+interface Pulse { time: number; amp: number; len: number }
 
-interface Events {
-  list: BeatEvent[];
-  /** Delay of the wave between the mirror line and the outer corner. */
+interface Plan {
+  steps: Step[];
+  invert: Env[];
+  bloom: Env[];
+  thin: Env[];
+  pulses: Pulse[];
+  /** Delay of every wave between the mirror line and the outer corner. */
   spread: number;
   synced: boolean;
 }
 
-const FIRST_BEAT = 1.8;
+/** When the symbol starts settling back to its designed state. */
+const settleAt = (duration: number) => duration - OUTRO - 0.9;
 
-function fixedEvents(duration: number): Events {
+/** Return steps that bring each group back to a multiple of the cycle (the shortest way). */
+function home(n: number) {
+  const r = ((n % CYCLE) + CYCLE) % CYCLE;
+  return r === 0 ? 0 : r <= CYCLE / 2 ? -r : CYCLE - r;
+}
+
+function settle(steps: Step[], duration: number) {
+  const A = steps.reduce((s, e) => s + e.dA, 0);
+  const B = steps.reduce((s, e) => s + e.dB, 0);
+  const dA = home(A);
+  const dB = home(B);
+  if (dA || dB) steps.push({ time: settleAt(duration), len: 0.5, dA, dB });
+}
+
+/** Clip an envelope so it is back to zero before the symbol settles. */
+function clipEnv(e: Env, end: number): Env | null {
+  const room = end - e.time;
+  if (room < 0.3) return null;
+  const up = Math.min(e.up, room / 3);
+  const down = Math.min(e.down, room / 3);
+  return { time: e.time, up, down, hold: Math.max(0, Math.min(e.hold, room - up - down)) };
+}
+
+function fixedPlan(duration: number): Plan {
+  const w0 = FIRST_BEAT;
+  const end = settleAt(duration);
+  const w = end - w0;
+  const at = (f: number) => w0 + f * w;
+  const len = Math.max(0.35, Math.min(1.0, w * 0.11));
+  const steps: Step[] = [
+    // Morph wave: the whole symbol flows through its family.
+    { time: at(0.0), len, dA: 1, dB: 1 },
+    { time: at(0.12), len, dA: 1, dB: 1 },
+    // Interlace: the checkerboard halves move against each other.
+    { time: at(0.26), len, dA: 1, dB: -1 },
+    { time: at(0.37), len, dA: 1, dB: -1 },
+  ];
+  settle(steps, duration);
+  const env = (a: number, b: number, c: number, d: number): Env => ({
+    time: at(a), up: (b - a) * w, hold: (c - b) * w, down: (d - c) * w,
+  });
   return {
-    list: beats(duration).map((time, i) => ({ time, kind: i % 2 ? 'flip' : 'pulse', amp: 0.22, len: i % 2 ? FLIP : 0.28 })),
-    spread: 0.22,
+    steps,
+    invert: [env(0.48, 0.55, 0.6, 0.67)],
+    bloom: [env(0.68, 0.74, 0.78, 0.84)],
+    thin: [env(0.8, 0.86, 0.9, 0.98)],
+    pulses: beats(duration).map((time) => ({ time, amp: 0.1, len: 0.26 })),
+    spread: 0.25,
     synced: false,
   };
 }
 
+const MODES = ['morph', 'interlace', 'negative', 'more', 'less'] as const;
+const PHRASE = 4;
+
 /**
- * Events that follow the music: every detected beat pulses the symbol, harder on
- * strong beats and in loud passages. Every 4th beat — every 2nd when the track is
- * loud — the pieces swap to their pair.
+ * A plan that follows the music. Beats are grouped into phrases of 4; each phrase
+ * plays the next mode (morph → interlace → negative → more → less …). Loud parts
+ * morph on every beat, quieter parts every other beat. A sudden jump in energy
+ * (a drop) cuts straight to the negative.
  */
-function musicEvents(duration: number, map: BeatMap): Events | null {
-  const end = duration - OUTRO - 0.4;
-  const idx = map.times.map((_, i) => i).filter((i) => map.times[i] >= FIRST_BEAT && map.times[i] <= end);
-  if (idx.length < 4) return null;
-  const list: BeatEvent[] = [];
-  let lastFlip = -Infinity;
-  idx.forEach((i, k) => {
-    const time = map.times[i];
-    const next = k + 1 < idx.length ? map.times[idx[k + 1]] : time + 0.5;
-    const gap = next - time;
+function musicPlan(duration: number, map: BeatMap): Plan | null {
+  const end = settleAt(duration);
+  const times = map.times.map((time, i) => ({ time, i })).filter((b) => b.time >= FIRST_BEAT && b.time <= end);
+  if (times.length < 4) return null;
+
+  const steps: Step[] = [];
+  const pulses: Pulse[] = [];
+  const invert: Env[] = [];
+  const bloom: Env[] = [];
+  const thin: Env[] = [];
+  let mode = 0;
+  let inPhrase = 0;
+  let sawNegative = false;
+
+  times.forEach(({ time, i }, k) => {
+    const next = k + 1 < times.length ? times[k + 1].time : time + 0.5;
+    const gap = Math.max(0.2, next - time);
     const energy = energyAt(map, time);
-    const flipEvery = energy > 0.65 ? 2 : 4;
-    const canFlip = time - lastFlip >= 0.45 && gap >= 0.18;
-    if (k % flipEvery === flipEvery - 1 && canFlip) {
-      lastFlip = time;
-      list.push({ time, kind: 'flip', amp: 1, len: Math.max(0.16, Math.min(FLIP, gap * 0.9)) });
-    } else {
-      const amp = 0.1 + 0.28 * map.strength[i] * (0.5 + 0.5 * energy);
-      list.push({ time, kind: 'pulse', amp, len: Math.max(0.12, Math.min(0.28, gap * 0.85)) });
+    const strength = map.strength[i];
+
+    // A drop: restart the phrase on the negative.
+    const before = energyAt(map, Math.max(0, time - 1.5));
+    if (energy - before > 0.3 && MODES[mode] !== 'negative' && k > 0) {
+      mode = MODES.indexOf('negative');
+      inPhrase = 0;
+    }
+
+    const m = MODES[mode];
+    if (inPhrase === 0) {
+      // A phrase lasts PHRASE beats at the current tempo.
+      const span = gap * PHRASE;
+      const e = { time, up: Math.min(0.35, gap * 0.9), hold: span - Math.min(0.35, gap * 0.9) - 0.4, down: 0.45 };
+      if (m === 'negative') { invert.push(e); sawNegative = true; }
+      if (m === 'more') bloom.push(e);
+      if (m === 'less') thin.push(e);
+    }
+
+    const every = energy > 0.6 ? 1 : 2;
+    if (inPhrase % every === 0) {
+      const dB = m === 'interlace' ? -1 : m === 'less' ? 0 : 1;
+      steps.push({ time, len: Math.min(Math.max(0.35, gap * every * 1.5), 1.1, end + 0.5 - time), dA: 1, dB });
+    }
+    pulses.push({
+      time,
+      amp: 0.04 + 0.12 * strength * (0.5 + 0.5 * energy),
+      len: Math.max(0.12, Math.min(0.28, gap * 0.85)),
+    });
+
+    inPhrase++;
+    if (inPhrase >= PHRASE) {
+      inPhrase = 0;
+      mode = (mode + 1) % MODES.length;
     }
   });
-  return { list, spread: 0.1, synced: true };
+
+  // Short tracks may never reach the negative phrase: give the strongest beat one.
+  if (!sawNegative && times.length >= 6) {
+    const best = times.slice(2).reduce((a, b) => (map.strength[b.i] > map.strength[a.i] ? b : a));
+    invert.push({ time: best.time, up: 0.3, hold: 0.8, down: 0.45 });
+  }
+
+  settle(steps, duration);
+  const clip = (list: Env[]) => list.map((e) => clipEnv(e, end)).filter((e): e is Env => !!e);
+  return { steps, pulses, invert: clip(invert), bloom: clip(bloom), thin: clip(thin), spread: 0.12, synced: true };
 }
 
-const cache = new WeakMap<object, Map<number, Events>>();
+const cache = new WeakMap<object, Map<number, Plan>>();
 const NO_MUSIC = {};
-function eventsFor(duration: number, map: BeatMap | null | undefined): Events {
+function planFor(duration: number, map: BeatMap | null | undefined): Plan {
   const key = map ?? NO_MUSIC;
   let byDur = cache.get(key);
   if (!byDur) cache.set(key, (byDur = new Map()));
-  let ev = byDur.get(duration);
-  if (!ev) {
-    ev = (map && musicEvents(duration, map)) || fixedEvents(duration);
-    byDur.set(duration, ev);
+  let plan = byDur.get(duration);
+  if (!plan) {
+    plan = (map && musicPlan(duration, map)) || fixedPlan(duration);
+    byDur.set(duration, plan);
   }
-  return ev;
+  return plan;
 }
 
 /** True when the animation for these settings follows the music's beats. */
-export const isSynced = (duration: number, map: BeatMap | null | undefined) => eventsFor(duration, map).synced;
+export const isSynced = (duration: number, map: BeatMap | null | undefined) => planFor(duration, map).synced;
+
+function envAt(list: Env[], t: number): number {
+  let v = 0;
+  for (const e of list) {
+    if (t < e.time) break;
+    const rise = easeInOutCubic(progress(t, e.time, e.up));
+    const fall = easeInOutCubic(progress(t, e.time + e.up + e.hold, e.down));
+    v = Math.max(v, rise * (1 - fall));
+  }
+  return v;
+}
 
 export function frameAt(t: number, duration: number, textLengths: number[], music?: BeatMap | null): FrameAnim {
   const loops = Math.max(1, Math.round(duration / 5));
   const band = (t / duration) * loops;
   const outroStart = duration - OUTRO;
-  const ev = eventsFor(duration, music);
+  const plan = planFor(duration, music);
 
   return {
     bandTop: band,
     bandBottom: -band,
-    piece: (p) => {
-      // Build-in from the mirror lines outwards.
-      let scale = easeOutExpo(progress(t, 0.25 + p.dist * 0.9, 0.55));
-      let alt = false;
-      for (const e of ev.list) {
-        // Every hit lands on the beat: pulses snap in 30 ms ahead and decay after it;
-        // flips shrink before the beat, swap exactly on it and grow back after.
-        const local = t - e.time - p.dist * ev.spread;
-        if (e.kind === 'pulse') {
-          if (local < -ATTACK) break;
-          const hit = local < 0 ? 1 + local / ATTACK : Math.pow(1 - clamp01(local / e.len), 2);
-          scale *= 1 - e.amp * hit;
-        } else {
-          const half = e.len / 2;
-          if (local < -half) break;
-          if (local >= 0) alt = !alt;
-          const k = clamp01((local + half) / e.len);
-          scale *= k >= 1 ? 1 : Math.abs(1 - 2 * easeInOutCubic(k));
-        }
+    cell: (c) => {
+      const tc = t - c.dist * plan.spread;
+      const odd = (c.qr + c.qc) % 2 === 1;
+
+      // Morph: each step starts just before the beat and glides on after it.
+      // Steps overlap, so the symbol keeps flowing instead of stepping.
+      let step = 0;
+      for (const s of plan.steps) {
+        if (tc < s.time - 0.06) break;
+        const k = 1 - Math.pow(1 - progress(tc, s.time - 0.06, s.len), 3);
+        step += (odd ? s.dB : s.dA) * k;
       }
+
+      // Build-in from the mirror lines outwards; small hits on the beat.
+      let scale = easeOutExpo(progress(t, 0.25 + c.dist * 0.9, 0.55));
+      for (const p of plan.pulses) {
+        const local = tc - p.time;
+        if (local < -ATTACK) break;
+        const hit = local < 0 ? 1 + local / ATTACK : Math.pow(1 - clamp01(local / p.len), 2);
+        scale *= 1 - p.amp * hit;
+      }
+      // Less: the odd cells of the checkerboard thin out.
+      if (odd) scale *= 1 - 0.85 * envAt(plan.thin, tc);
       // Outro: outer pieces leave first.
-      scale *= 1 - easeInExpo(progress(t, outroStart + (1 - p.dist) * 0.35, 0.45));
-      return { scale, alt };
+      scale *= 1 - easeInExpo(progress(t, outroStart + (1 - c.dist) * 0.35, 0.45));
+
+      return { step, scale, invert: envAt(plan.invert, tc), bloom: envAt(plan.bloom, tc) };
     },
     chars: (i) => {
       const start = 0.7 + i * 0.3;
